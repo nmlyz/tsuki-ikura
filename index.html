@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#262233">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="つきねこ">
-<title>つきねこ</title>
+<meta name="apple-mobile-web-app-title" content="今月いくら">
+<title>今月いくら</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='55' r='38' fill='%23b9a7e8'/%3E%3Cpath d='M22 38 L28 14 L44 30 Z M78 38 L72 14 L56 30 Z' fill='%23b9a7e8'/%3E%3Ccircle cx='38' cy='55' r='4' fill='%23262233'/%3E%3Ccircle cx='62' cy='55' r='4' fill='%23262233'/%3E%3C/svg%3E">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -110,8 +110,8 @@ nav button.on{background:rgba(185,167,232,.28);color:var(--accent)}
 <body>
 <div class="wrap">
   <header>
-    <span class="ver">v1.0</span>
-    <h1>つきねこ</h1>
+    <span class="ver">v1.1</span>
+    <h1>今月いくら</h1>
     <div class="hbtns">
       <button class="circle" id="addBtn" aria-label="追加">+</button>
       <button class="circle" id="searchBtn" aria-label="検索"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg></button>
@@ -175,7 +175,7 @@ nav button.on{background:rgba(185,167,232,.28);color:var(--accent)}
       <button class="setbtn" id="wipeBtn" style="color:#f59a9a">データを全部消す</button>
       <p id="storageInfo"></p>
     </div>
-    <div class="setrow"><p>つきねこ v1.0<br>データは暗号化されてクラウドに保存されます。別の端末でも同じ電話番号とパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
+    <div class="setrow"><p>今月いくら v1.1<br>データは暗号化されてクラウドに保存されます。別の端末でも同じ電話番号とパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
   </main>
 </div>
 
@@ -187,7 +187,7 @@ nav button.on{background:rgba(185,167,232,.28);color:var(--accent)}
 
 <div id="login" class="hidden" style="position:fixed;inset:0;z-index:50;background:radial-gradient(120% 60% at 50% 0%,#332e47 0%,#262233 60%);display:flex;align-items:center;justify-content:center;padding:20px">
   <div style="width:100%;max-width:380px">
-    <div style="text-align:center;font-size:26px;font-weight:800;letter-spacing:.08em;margin-bottom:6px">つきねこ</div>
+    <div style="text-align:center;font-size:26px;font-weight:800;letter-spacing:.08em;margin-bottom:6px">今月いくら</div>
     <p style="text-align:center;color:var(--muted);font-size:13px;line-height:1.8;margin:0 0 22px">電話番号とパスワードでログイン。<br>データは暗号化されて保存されるので、<br>機種変更しても同じ番号とパスワードで戻ります。</p>
     <div class="field"><label>電話番号</label><input id="loginPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="09012345678"></div>
     <div class="field"><label>パスワード（初めての人はここで決める）</label><input id="loginPass" type="password" autocomplete="current-password" placeholder="8文字以上"></div>
@@ -229,7 +229,7 @@ nav button.on{background:rgba(185,167,232,.28);color:var(--accent)}
 <div class="toast" id="toast"></div>
 <script>
 "use strict";
-const API = "https://tsukineko-sync.nmlyz.workers.dev";
+const API = "https://tsukiikura-sync.nmlyz.workers.dev";
 const $ = id => document.getElementById(id);
 const yen = n => "¥" + Math.round(n || 0).toLocaleString("ja-JP");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -281,11 +281,11 @@ async function pbkdf2(password, salt, bits){
   return { km, salt: te.encode(salt) };
 }
 async function deriveSession(phone, password){
-  const id = await sha256hex("tsukineko-id:" + phone);
-  const a = await pbkdf2(password, "tsukineko-auth:" + phone);
+  const id = await sha256hex("tsukiikura-id:" + phone);
+  const a = await pbkdf2(password, "tsukiikura-auth:" + phone);
   const authBits = await crypto.subtle.deriveBits({name:"PBKDF2", salt:a.salt, iterations:310000, hash:"SHA-256"}, a.km, 256);
   const auth = [...new Uint8Array(authBits)].map(x => x.toString(16).padStart(2,"0")).join("");
-  const e = await pbkdf2(password, "tsukineko-enc:" + phone);
+  const e = await pbkdf2(password, "tsukiikura-enc:" + phone);
   const encKey = await crypto.subtle.deriveKey({name:"PBKDF2", salt:e.salt, iterations:310000, hash:"SHA-256"}, e.km,
     {name:"AES-GCM", length:256}, true, ["encrypt","decrypt"]);
   return { id, auth, phone, encKey };
@@ -308,11 +308,11 @@ async function api(path, body){
 }
 async function persistSession(){
   const jwk = await crypto.subtle.exportKey("jwk", session.encKey);
-  localStorage.setItem("tk_session", JSON.stringify({id:session.id, auth:session.auth, phone:session.phone, jwk}));
+  localStorage.setItem("ti_session", JSON.stringify({id:session.id, auth:session.auth, phone:session.phone, jwk}));
 }
 async function restoreSession(){
   try {
-    const s = JSON.parse(localStorage.getItem("tk_session") || "null");
+    const s = JSON.parse(localStorage.getItem("ti_session") || "null");
     if (!s) return false;
     const encKey = await crypto.subtle.importKey("jwk", s.jwk, {name:"AES-GCM", length:256}, true, ["encrypt","decrypt"]);
     session = { id:s.id, auth:s.auth, phone:s.phone, encKey };
@@ -320,11 +320,11 @@ async function restoreSession(){
   } catch(e){ return false; }
 }
 function cacheLocal(blob, updatedAt){
-  try { localStorage.setItem("tk_cache", JSON.stringify({blob, updatedAt})); } catch(e){}
+  try { localStorage.setItem("ti_cache", JSON.stringify({blob, updatedAt})); } catch(e){}
 }
 async function loadCache(){
   try {
-    const c = JSON.parse(localStorage.getItem("tk_cache") || "null");
+    const c = JSON.parse(localStorage.getItem("ti_cache") || "null");
     if (!c) return false;
     const data = await decryptJSON(session.encKey, c.blob);
     items = data.items || []; history = data.history || []; serverUpdatedAt = c.updatedAt || 0;
@@ -658,19 +658,19 @@ function renderSettings(){
   if (!session) return;
   const p = session.phone;
   $("accountInfo").textContent = `ログイン中：${p.slice(0,3)}-****-${p.slice(-4)}（暗号化してクラウド保存中）`;
-  const bytes = (localStorage.getItem("tk_cache") || "").length;
+  const bytes = (localStorage.getItem("ti_cache") || "").length;
   $("storageInfo").textContent = `端末内のキャッシュ約${Math.max(1, Math.round(bytes/1024))}KB。消すとクラウド側のデータも消えます。`;
 }
 $("logoutBtn").addEventListener("click", () => {
   if (!confirm("ログアウトしますか？データはクラウドに残ります。")) return;
-  localStorage.removeItem("tk_session"); localStorage.removeItem("tk_cache");
+  localStorage.removeItem("ti_session"); localStorage.removeItem("ti_cache");
   location.reload();
 });
 $("wipeBtn").addEventListener("click", async () => {
   if (!confirm("クラウドと端末のデータを全部消します。戻せません。いいですか？")) return;
   if (!confirm("本当に消しますか？")) return;
   try { await api("/v1/delete", {id:session.id, auth:session.auth}); } catch(e){}
-  localStorage.removeItem("tk_session"); localStorage.removeItem("tk_cache");
+  localStorage.removeItem("ti_session"); localStorage.removeItem("ti_cache");
   location.reload();
 });
 async function fileKey(password, saltB64){
@@ -684,10 +684,10 @@ $("exportBtn").addEventListener("click", async () => {
   if (prompt("もう一度同じパスワードを入れてください") !== pw){ toast("パスワードが一致しません"); return; }
   const salt = b64(crypto.getRandomValues(new Uint8Array(16)));
   const blob = await encryptJSON(await fileKey(pw, salt), {items, history});
-  const file = new Blob([JSON.stringify({app:"tsukineko", enc:1, salt, blob})], {type:"application/json"});
+  const file = new Blob([JSON.stringify({app:"tsuki-ikura", enc:1, salt, blob})], {type:"application/json"});
   const a = document.createElement("a");
   a.href = URL.createObjectURL(file);
-  a.download = "tsukineko-backup.json";
+  a.download = "tsuki-ikura-backup.json";
   a.click();
   URL.revokeObjectURL(a.href);
   toast("書き出しました");
