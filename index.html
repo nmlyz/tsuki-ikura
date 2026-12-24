@@ -110,7 +110,7 @@ nav button.on{background:rgba(185,167,232,.28);color:var(--accent)}
 <body>
 <div class="wrap">
   <header>
-    <span class="ver">v1.1</span>
+    <span class="ver">v1.2</span>
     <h1>今月いくら</h1>
     <div class="hbtns">
       <button class="circle" id="addBtn" aria-label="追加">+</button>
@@ -175,7 +175,7 @@ nav button.on{background:rgba(185,167,232,.28);color:var(--accent)}
       <button class="setbtn" id="wipeBtn" style="color:#f59a9a">データを全部消す</button>
       <p id="storageInfo"></p>
     </div>
-    <div class="setrow"><p>今月いくら v1.1<br>データは暗号化されてクラウドに保存されます。別の端末でも同じ電話番号とパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
+    <div class="setrow"><p>今月いくら v1.2<br>データは暗号化されてクラウドに保存されます。別の端末でも同じ電話番号とパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
   </main>
 </div>
 
@@ -190,7 +190,12 @@ nav button.on{background:rgba(185,167,232,.28);color:var(--accent)}
     <div style="text-align:center;font-size:26px;font-weight:800;letter-spacing:.08em;margin-bottom:6px">今月いくら</div>
     <p style="text-align:center;color:var(--muted);font-size:13px;line-height:1.8;margin:0 0 22px">電話番号とパスワードでログイン。<br>データは暗号化されて保存されるので、<br>機種変更しても同じ番号とパスワードで戻ります。</p>
     <div class="field"><label>電話番号</label><input id="loginPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="09012345678"></div>
-    <div class="field"><label>パスワード（初めての人はここで決める）</label><input id="loginPass" type="password" autocomplete="current-password" placeholder="8文字以上"></div>
+    <div class="field"><label>パスワード（初めての人はここで決める）</label>
+      <div style="display:flex;gap:8px">
+        <input id="loginPass" type="password" autocomplete="current-password" placeholder="8文字以上" style="flex:1">
+        <button type="button" id="showPass" style="flex:0 0 auto;padding:0 16px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:#221f31;color:var(--muted);font-size:13px;cursor:pointer">表示</button>
+      </div>
+    </div>
     <button class="savebtn" id="loginBtn">ログイン / 新規登録</button>
     <p id="loginErr" style="color:#f59a9a;font-size:13px;text-align:center;min-height:20px"></p>
     <p style="color:var(--muted);font-size:12px;line-height:1.8;text-align:center">パスワードを忘れると暗号化が解けず、データは戻りません。<br>忘れないものにしてください。</p>
@@ -340,7 +345,7 @@ async function pull(){
     return true;
   }
   if (status === 200 && !body.found) return false;
-  throw new Error("pull " + status);
+  throw new Error(status === 401 ? "auth" : "net " + status);
 }
 function queueSave(){
   dirty = true;
@@ -389,11 +394,18 @@ async function doLogin(){
     render();
   } catch(e){
     session = null;
-    err.textContent = "パスワードが違うか、通信できませんでした";
+    err.textContent = e.message === "auth"
+      ? "パスワードが違います。この電話番号は登録済みです"
+      : "通信できませんでした。電波を確認してもう一度押してください";
   }
   $("loginBtn").disabled = false;
 }
 $("loginBtn").addEventListener("click", doLogin);
+$("showPass").addEventListener("click", () => {
+  const p = $("loginPass");
+  p.type = p.type === "password" ? "text" : "password";
+  $("showPass").textContent = p.type === "password" ? "表示" : "隠す";
+});
 $("loginPass").addEventListener("keydown", e => { if (e.key === "Enter") doLogin(); });
 </script>
 <script>
