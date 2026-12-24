@@ -110,7 +110,7 @@ nav button.on{background:rgba(185,167,232,.28);color:var(--accent)}
 <body>
 <div class="wrap">
   <header>
-    <span class="ver">v1.4</span>
+    <span class="ver">v1.5</span>
     <h1>今月いくら</h1>
     <div class="hbtns">
       <button class="circle" id="addBtn" aria-label="追加">+</button>
@@ -175,7 +175,7 @@ nav button.on{background:rgba(185,167,232,.28);color:var(--accent)}
       <button class="setbtn" id="wipeBtn" style="color:#f59a9a">データを全部消す</button>
       <p id="storageInfo"></p>
     </div>
-    <div class="setrow"><p>今月いくら v1.4<br>データは暗号化されてクラウドに保存されます。別の端末でも同じ電話番号とパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
+    <div class="setrow"><p>今月いくら v1.5<br>データは暗号化されてクラウドに保存されます。別の端末でも同じ電話番号とパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
   </main>
 </div>
 
@@ -313,7 +313,7 @@ async function decryptJSON(key, blob){
 
 /* ---------- sync ---------- */
 async function api(path, body){
-  const r = await fetch(API + path, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)});
+  const r = await fetch(API + path, {method:"POST", headers:{"Content-Type":"text/plain;charset=UTF-8"}, body:JSON.stringify(body)});
   let j = {}; try { j = await r.json(); } catch(e){}
   return { status: r.status, body: j };
 }
@@ -765,7 +765,7 @@ $("importFile").addEventListener("change", async e => {
   } else {
     $("login").classList.remove("hidden");
     try {
-      const r = await fetch(API + "/v1/get", {method:"POST", headers:{"Content-Type":"application/json"},
+      const r = await fetch(API + "/v1/get", {method:"POST", headers:{"Content-Type":"text/plain;charset=UTF-8"},
         body: JSON.stringify({id:"0".repeat(64), auth:"0".repeat(64)})});
       $("pingInfo").textContent = r.ok ? "保存先に接続できました" : "保存先の応答が変です（" + r.status + "）";
     } catch(e){
