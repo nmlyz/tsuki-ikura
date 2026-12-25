@@ -122,7 +122,7 @@ main,.view{overflow-x:hidden;max-width:100vw;box-sizing:border-box}
 <body>
 <div class="wrap">
   <header>
-    <h1>今月いくら</h1><span class="ver">v10.0</span>
+    <h1>今月いくら</h1><span class="ver">v10.1</span>
     <div class="hbtns">
       <button class="circle" id="bellBtn" aria-label="通知" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span id="bellBadge" style="display:none;position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:999px;background:#d64545;color:#fff;font-size:12px;font-weight:700;line-height:20px;text-align:center;padding:0 5px"></span></button>
       <button class="circle" id="addBtn" aria-label="追加">+</button>
@@ -254,7 +254,7 @@ main,.view{overflow-x:hidden;max-width:100vw;box-sizing:border-box}
       <button class="setbtn" id="wipeBtn" style="color:#f59a9a">データを全部消す</button>
       <p id="storageInfo"></p>
     </div>
-    <div class="setrow"><p>今月いくら v10.0<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
+    <div class="setrow"><p>今月いくら v10.1<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
   </main>
 </div>
 
@@ -289,7 +289,7 @@ main,.view{overflow-x:hidden;max-width:100vw;box-sizing:border-box}
       <div class="field"><label>パスワード</label><input id="emailPass" type="password" autocomplete="current-password" placeholder="8文字以上"></div>
       <div class="field hidden" id="emailPass2Field"><label>パスワード（もう一度）</label><input id="emailPass2" type="password" autocomplete="new-password" placeholder="同じものをもう一度"></div>
       <button class="savebtn" id="emailLoginBtn">メールでログイン</button>
-      <button id="emailRegisterBtn" style="width:100%;margin-top:10px;padding:13px;border:1px solid var(--accent);border-radius:14px;background:#e6f3ea;color:var(--accent);font-weight:700;cursor:pointer">初めての人はこちら（新規登録）</button>
+      <p style="color:var(--muted);font-size:12.5px;line-height:1.8;text-align:center;margin:12px 0 0">初めての人は「Googleでログイン」から登録してください。<br>登録したGmailアドレスとパスワードで、ここからも入れます。</p>
     </div>
     <div id="passArea" class="hidden">
     <div class="field"><label id="passLabel">パスワード</label>
@@ -583,6 +583,7 @@ async function uploadWrap(credential){
     const jwk = await crypto.subtle.exportKey("jwk", session.encKey);
     const wrap = await encryptJSON(await wrapKeyFor(session.id), {auth: session.auth, jwk});
     await api("/v2/keyput", {credential, wrap});
+    await api("/v2/alias-put", {credential});
   } catch(e){}
 }
 async function tryGoogleAutoLogin(credential, id, email){
@@ -674,12 +675,6 @@ function loginTab(email){
 $("tabGoogle").addEventListener("click", () => loginTab(false));
 $("tabEmail").addEventListener("click", () => loginTab(true));
 let emailRegisterMode = false;
-$("emailRegisterBtn").addEventListener("click", () => {
-  emailRegisterMode = !emailRegisterMode;
-  $("emailPass2Field").classList.toggle("hidden", !emailRegisterMode);
-  $("emailLoginBtn").textContent = emailRegisterMode ? "新規登録する" : "メールでログイン";
-  $("emailRegisterBtn").textContent = emailRegisterMode ? "登録済みの人はこちら（ログイン）" : "初めての人はこちら（新規登録）";
-});
 async function doEmailLogin(){
   const err = $("loginErr"); err.textContent = "";
   const email = $("emailInput").value.trim().toLowerCase();
@@ -689,7 +684,13 @@ async function doEmailLogin(){
   if (emailRegisterMode && $("emailPass2").value !== pass){ err.textContent = "パスワードが2回とも同じになっていません"; return; }
   $("emailLoginBtn").disabled = true; err.textContent = "確認中…";
   try {
-    const id = await sha256hex("tsukiikura-email:" + email);
+    let id = await sha256hex("tsukiikura-email:" + email);
+    if (!emailRegisterMode){
+      try {
+        const a = await api("/v2/alias-get", {id});
+        if (a.status === 200 && a.body.acctId) id = a.body.acctId;
+      } catch(e){}
+    }
     session = await deriveSession(id, pass, email);
     if (emailRegisterMode){
       items = []; history = [];
@@ -701,7 +702,7 @@ async function doEmailLogin(){
       toast("新規登録しました");
     } else {
       const found = await pull();
-      if (!found){ err.textContent = "このメールアドレスはまだ登録されていません。新規登録してください"; session = null; $("emailLoginBtn").disabled = false; return; }
+      if (!found){ err.textContent = "このメールアドレスはまだ登録されていません。先にGoogleで登録してください"; session = null; $("emailLoginBtn").disabled = false; return; }
     }
     await persistSession();
     $("login").classList.add("hidden");
