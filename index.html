@@ -108,13 +108,14 @@ nav button.on{background:#e6f3ea;color:var(--accent);font-weight:700}
 .toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:110px;background:#173d28;color:#fff;border:1px solid var(--line);border-radius:999px;padding:11px 20px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:60;white-space:nowrap}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .hidden{display:none!important}
+@keyframes ptrspin{to{transform:rotate(360deg)}}
 </style>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <h1>今月いくら</h1><span class="ver">v3.0</span>
+    <h1>今月いくら</h1><span class="ver">v3.1</span>
     <div class="hbtns">
       <button class="circle" id="addBtn" aria-label="追加">+</button>
       <button class="circle" id="searchBtn" aria-label="検索"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg></button>
@@ -182,7 +183,7 @@ nav button.on{background:#e6f3ea;color:var(--accent);font-weight:700}
       <button class="setbtn" id="wipeBtn" style="color:#f59a9a">データを全部消す</button>
       <p id="storageInfo"></p>
     </div>
-    <div class="setrow"><p>今月いくら v3.0<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
+    <div class="setrow"><p>今月いくら v3.1<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
   </main>
 </div>
 
@@ -254,6 +255,9 @@ nav button.on{background:#e6f3ea;color:var(--accent);font-weight:700}
   <div class="field"><label>メモ</label><textarea id="fMemo" rows="2"></textarea></div>
   <button class="savebtn" id="saveBtn">保存</button>
   <button class="delbtn hidden" id="delBtn">削除</button>
+</div>
+<div id="ptr" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);left:50%;transform:translate(-50%,-60px);z-index:70;width:40px;height:40px;border-radius:50%;background:#fff;box-shadow:0 2px 10px rgba(20,50,35,.2);display:flex;align-items:center;justify-content:center;opacity:0">
+  <div id="ptrSpin" style="width:20px;height:20px;border-radius:50%;border:3px solid #dbe5db;border-top-color:var(--accent)"></div>
 </div>
 <div class="toast" id="toast"></div>
 <script>
@@ -917,6 +921,44 @@ $("importFile").addEventListener("change", async e => {
       $("pingInfo").textContent = "保存先に接続できません（" + e.name + ": " + e.message + "）";
     }
   }
+})();
+
+/* ---------- pull to refresh ---------- */
+(function(){
+  const wrap = document.querySelector(".wrap"), ptr = $("ptr"), spin = $("ptrSpin");
+  let startY = null, dist = 0, refreshing = false;
+  wrap.addEventListener("touchstart", e => {
+    if (wrap.scrollTop <= 0 && !refreshing) startY = e.touches[0].clientY;
+  }, {passive:true});
+  wrap.addEventListener("touchmove", e => {
+    if (startY === null || refreshing) return;
+    dist = e.touches[0].clientY - startY;
+    if (dist > 0){
+      e.preventDefault();
+      const d = Math.min(dist * 0.5, 90);
+      ptr.style.opacity = Math.min(d / 50, 1);
+      ptr.style.transform = `translate(-50%, ${d - 50}px)`;
+      spin.style.transform = `rotate(${d * 4}deg)`;
+    }
+  }, {passive:false});
+  wrap.addEventListener("touchend", async () => {
+    if (startY === null) return;
+    const go = dist > 140;
+    startY = null; dist = 0;
+    if (!go){ ptr.style.opacity = 0; ptr.style.transform = "translate(-50%,-60px)"; return; }
+    refreshing = true;
+    ptr.style.opacity = 1;
+    ptr.style.transform = "translate(-50%, 6px)";
+    spin.style.animation = "ptrspin .7s linear infinite";
+    try {
+      if (session){ await pull(); render(); }
+      toast("更新しました");
+    } catch(e){ toast("更新できませんでした"); }
+    spin.style.animation = "";
+    ptr.style.opacity = 0;
+    ptr.style.transform = "translate(-50%,-60px)";
+    refreshing = false;
+  });
 })();
 </script>
 </body>
