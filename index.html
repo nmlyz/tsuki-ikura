@@ -121,7 +121,7 @@ main,.view{overflow-x:hidden;max-width:100vw;box-sizing:border-box}
 <body>
 <div class="wrap">
   <header>
-    <h1>今月いくら</h1><span class="ver">v7.1</span>
+    <h1>今月いくら</h1><span class="ver">v7.2</span>
     <div class="hbtns">
       <button class="circle" id="bellBtn" aria-label="通知" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span id="bellBadge" style="display:none;position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:999px;background:#d64545;color:#fff;font-size:12px;font-weight:700;line-height:20px;text-align:center;padding:0 5px"></span></button>
       <button class="circle" id="addBtn" aria-label="追加">+</button>
@@ -241,7 +241,7 @@ main,.view{overflow-x:hidden;max-width:100vw;box-sizing:border-box}
       <button class="setbtn" id="wipeBtn" style="color:#f59a9a">データを全部消す</button>
       <p id="storageInfo"></p>
     </div>
-    <div class="setrow"><p>今月いくら v7.1<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
+    <div class="setrow"><p>今月いくら v7.2<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
   </main>
 </div>
 
@@ -639,11 +639,12 @@ function renderSummary(){
   const vs = viewCycleStart(), ve = viewCycleEnd();
   const hasPastData = history.length > 0 || items.some(i => (i.paidMonths || []).some(m => m < cycleKeyOf(now)));
   $("cyclePrev").style.display = (items.length && (hasPastData || viewOffset > 0)) ? "" : "none";
-  $("cycleNext").style.display = items.length && viewOffset < 3 ? "" : "none";
+  $("cycleNext").style.display = items.length ? "" : "none";
   $("nextCard").style.display = viewOffset === 0 ? "" : "none";
   const hasPred = act.some(i => i.type === "variable" && !hasActual(i) && predict(i));
   if (viewOffset > 0){
-    $("sumLabel").textContent = `推定・給料日（${ve.getMonth()+1}月${ve.getDate()}日）までに支払う金額`;
+    const ve1 = new Date(ve.getFullYear(), ve.getMonth(), ve.getDate() - 1);
+    $("sumLabel").textContent = `推定・${vs.getMonth()+1}月${vs.getDate()}日〜${ve1.getMonth()+1}月${ve1.getDate()}日分（給料日${ve.getMonth()+1}月${ve.getDate()}日）までに支払う金額`;
     $("sumRemain").textContent = yen(total);
     $("sumSub").innerHTML = act.length
       ? `合計 <b>${yen(total)}</b>・${act.length}件${hasPred ? "（変動費は予測）" : ""}<br>まだ支払いは始まっていません`
@@ -656,7 +657,8 @@ function renderSummary(){
     $("sumSub").innerHTML = `支払い履歴 <b>${hist.length}件</b><br>合計 <b>${yen(total)}</b>・${act.length}件中 支払済み <b>${yen(paid)}</b>`;
   } else if (paydayOf()){
     const np = nextCycleStartOf(now);
-    $("sumLabel").textContent = `次の給料日（${np.getMonth()+1}月${np.getDate()}日）までに支払う金額`;
+    const vs0 = cycleStartOf(now), ve0 = new Date(np.getFullYear(), np.getMonth(), np.getDate() - 1);
+    $("sumLabel").textContent = `${vs0.getMonth()+1}月${vs0.getDate()}日〜${ve0.getMonth()+1}月${ve0.getDate()}日分・次の給料日（${np.getMonth()+1}月${np.getDate()}日）までに支払う金額`;
     $("sumRemain").textContent = yen(remain);
     $("sumSub").innerHTML = act.length
       ? `合計 <b>${yen(total)}</b>・${act.length}件${hasPred ? "（予測込み）" : ""}<br>支払済み <b>${yen(paid)}</b>`
@@ -820,7 +822,7 @@ function renderList(){
 }
 function render(){ renderSummary(); renderList(); renderCal(); renderSettings(); renderBell(); }
 $("cyclePrev").addEventListener("click", () => { viewOffset--; render(); });
-$("cycleNext").addEventListener("click", () => { if (viewOffset < 3) viewOffset++; render(); });
+$("cycleNext").addEventListener("click", () => { viewOffset++; render(); });
 $("repayToggle").addEventListener("click", e => {
   const b = e.target.closest("[data-repay]"); if (!b) return;
   includeRepay = b.dataset.repay === "in";
