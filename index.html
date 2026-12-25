@@ -122,7 +122,7 @@ main,.view{overflow-x:hidden;max-width:100vw;box-sizing:border-box}
 <body>
 <div class="wrap">
   <header>
-    <h1>今月いくら</h1><span class="ver">v9.9</span>
+    <h1>今月いくら</h1><span class="ver">v10.0</span>
     <div class="hbtns">
       <button class="circle" id="bellBtn" aria-label="通知" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span id="bellBadge" style="display:none;position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:999px;background:#d64545;color:#fff;font-size:12px;font-weight:700;line-height:20px;text-align:center;padding:0 5px"></span></button>
       <button class="circle" id="addBtn" aria-label="追加">+</button>
@@ -254,7 +254,7 @@ main,.view{overflow-x:hidden;max-width:100vw;box-sizing:border-box}
       <button class="setbtn" id="wipeBtn" style="color:#f59a9a">データを全部消す</button>
       <p id="storageInfo"></p>
     </div>
-    <div class="setrow"><p>今月いくら v9.9<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
+    <div class="setrow"><p>今月いくら v10.0<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
   </main>
 </div>
 
@@ -271,12 +271,25 @@ main,.view{overflow-x:hidden;max-width:100vw;box-sizing:border-box}
     </div>
     <div style="text-align:center;font-size:27px;font-weight:800;letter-spacing:.08em;margin-bottom:6px">今月いくら</div>
     <p style="text-align:center;color:var(--muted);font-size:13px;line-height:1.8;margin:0 0 20px">次の給料日までに払う金額が<br>ひと目で分かる支払い管理</p>
+    <div style="display:flex;gap:4px;background:#e3ece3;border-radius:999px;padding:3px;margin-bottom:16px">
+      <button id="tabGoogle" style="flex:1;border:none;border-radius:999px;padding:9px 0;font-size:13px;font-weight:700;cursor:pointer;background:#fff;color:var(--text);box-shadow:0 1px 4px rgba(20,50,35,.12)">Googleでログイン</button>
+      <button id="tabEmail" style="flex:1;border:none;border-radius:999px;padding:9px 0;font-size:13px;font-weight:700;cursor:pointer;background:transparent;color:#5a6b5e">メールでログイン</button>
+    </div>
+    <div id="googleArea">
     <div id="gBtn" style="display:flex;justify-content:center;min-height:44px"></div>
     <p id="gStatus" style="color:var(--muted);font-size:13px;text-align:center;min-height:20px"></p>
     <div style="border-top:1px solid #eef2ec;margin-top:6px;padding-top:14px;color:var(--muted);font-size:12.5px;line-height:2">
       <div>・Googleアカウントで本人確認します</div>
       <div>・データはパスワードで暗号化して保存します</div>
       <div>・機種変更しても同じアカウントで戻ります</div>
+    </div>
+    </div>
+    <div id="emailArea" class="hidden">
+      <div class="field"><label>メールアドレス</label><input id="emailInput" type="email" autocomplete="email" placeholder="example@mail.com"></div>
+      <div class="field"><label>パスワード</label><input id="emailPass" type="password" autocomplete="current-password" placeholder="8文字以上"></div>
+      <div class="field hidden" id="emailPass2Field"><label>パスワード（もう一度）</label><input id="emailPass2" type="password" autocomplete="new-password" placeholder="同じものをもう一度"></div>
+      <button class="savebtn" id="emailLoginBtn">メールでログイン</button>
+      <button id="emailRegisterBtn" style="width:100%;margin-top:10px;padding:13px;border:1px solid var(--accent);border-radius:14px;background:#e6f3ea;color:var(--accent);font-weight:700;cursor:pointer">初めての人はこちら（新規登録）</button>
     </div>
     <div id="passArea" class="hidden">
     <div class="field"><label id="passLabel">パスワード</label>
@@ -561,6 +574,32 @@ window.addEventListener("online", () => { if (dirty) push(); });
 /* ---------- google login ---------- */
 const GOOGLE_CLIENT_ID = "99716240871-0kfu6q9mcqe4t4cqqu8vpqu8cc6a8r64.apps.googleusercontent.com";
 let pendingGoogle = null;
+async function wrapKeyFor(id){
+  const h = await crypto.subtle.digest("SHA-256", te.encode("tsukiikura-wrap:" + id));
+  return crypto.subtle.importKey("raw", h, {name:"AES-GCM", length:256}, false, ["encrypt","decrypt"]);
+}
+async function uploadWrap(credential){
+  try {
+    const jwk = await crypto.subtle.exportKey("jwk", session.encKey);
+    const wrap = await encryptJSON(await wrapKeyFor(session.id), {auth: session.auth, jwk});
+    await api("/v2/keyput", {credential, wrap});
+  } catch(e){}
+}
+async function tryGoogleAutoLogin(credential, id, email){
+  try {
+    const r = await api("/v2/keyget", {credential});
+    if (r.status !== 200 || !r.body.wrap) return false;
+    const data = await decryptJSON(await wrapKeyFor(id), r.body.wrap);
+    const encKey = await crypto.subtle.importKey("jwk", data.jwk, {name:"AES-GCM", length:256}, true, ["encrypt","decrypt"]);
+    session = { id, auth: data.auth, label: email, encKey };
+    const found = await pull();
+    if (!found){ session = null; return false; }
+    await persistSession();
+    $("login").classList.add("hidden");
+    render();
+    return true;
+  } catch(e){ session = null; return false; }
+}
 async function onGoogleCredential(resp){
   const err = $("loginErr"); err.textContent = "";
   $("gStatus").textContent = "Googleアカウントを確認中…";
@@ -568,7 +607,8 @@ async function onGoogleCredential(resp){
     const r = await api("/v2/id", {credential: resp.credential});
     if (r.status !== 200) throw new Error("google " + r.status);
     pendingGoogle = { credential: resp.credential, id: r.body.id, exists: r.body.exists, email: r.body.email };
-    $("gStatus").textContent = r.body.email + (r.body.exists ? "（登録済み）" : "（初めての登録）");
+    if (r.body.exists && await tryGoogleAutoLogin(resp.credential, r.body.id, r.body.email)) return;
+    $("gStatus").textContent = r.body.email + (r.body.exists ? "（登録済み・初回だけパスワードが必要です）" : "（初めての登録）");
     $("passArea").classList.remove("hidden");
     $("pass2Field").classList.toggle("hidden", r.body.exists);
     $("passLabel").textContent = r.body.exists ? "パスワード" : "パスワード（ここで決める）";
@@ -609,6 +649,7 @@ async function doLogin(){
       const found = await pull();
       if (!found) throw new Error("not found");
     }
+    await uploadWrap(pendingGoogle.credential);
     await persistSession();
     $("login").classList.add("hidden");
     render();
@@ -621,6 +662,58 @@ async function doLogin(){
   $("loginBtn").disabled = false;
 }
 $("loginBtn").addEventListener("click", doLogin);
+function loginTab(email){
+  $("googleArea").classList.toggle("hidden", email);
+  $("emailArea").classList.toggle("hidden", !email);
+  if (email) $("passArea").classList.add("hidden");
+  $("tabGoogle").style.background = email ? "transparent" : "#fff";
+  $("tabGoogle").style.color = email ? "#5a6b5e" : "var(--text)";
+  $("tabEmail").style.background = email ? "#fff" : "transparent";
+  $("tabEmail").style.color = email ? "var(--text)" : "#5a6b5e";
+}
+$("tabGoogle").addEventListener("click", () => loginTab(false));
+$("tabEmail").addEventListener("click", () => loginTab(true));
+let emailRegisterMode = false;
+$("emailRegisterBtn").addEventListener("click", () => {
+  emailRegisterMode = !emailRegisterMode;
+  $("emailPass2Field").classList.toggle("hidden", !emailRegisterMode);
+  $("emailLoginBtn").textContent = emailRegisterMode ? "新規登録する" : "メールでログイン";
+  $("emailRegisterBtn").textContent = emailRegisterMode ? "登録済みの人はこちら（ログイン）" : "初めての人はこちら（新規登録）";
+});
+async function doEmailLogin(){
+  const err = $("loginErr"); err.textContent = "";
+  const email = $("emailInput").value.trim().toLowerCase();
+  const pass = $("emailPass").value;
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ err.textContent = "メールアドレスを入れてください"; return; }
+  if (pass.length < 8){ err.textContent = "パスワードは8文字以上にしてください"; return; }
+  if (emailRegisterMode && $("emailPass2").value !== pass){ err.textContent = "パスワードが2回とも同じになっていません"; return; }
+  $("emailLoginBtn").disabled = true; err.textContent = "確認中…";
+  try {
+    const id = await sha256hex("tsukiikura-email:" + email);
+    session = await deriveSession(id, pass, email);
+    if (emailRegisterMode){
+      items = []; history = [];
+      const blob = await encryptJSON(session.encKey, {items, history, settings});
+      const r = await api("/v2/email-register", {id, auth: session.auth, blob});
+      if (r.status === 409){ err.textContent = "このメールアドレスは登録済みです。ログインしてください"; session = null; $("emailLoginBtn").disabled = false; return; }
+      if (r.status !== 200) throw new Error("register " + r.status);
+      serverUpdatedAt = r.body.updatedAt; cacheLocal(blob, serverUpdatedAt);
+      toast("新規登録しました");
+    } else {
+      const found = await pull();
+      if (!found){ err.textContent = "このメールアドレスはまだ登録されていません。新規登録してください"; session = null; $("emailLoginBtn").disabled = false; return; }
+    }
+    await persistSession();
+    $("login").classList.add("hidden");
+    render();
+  } catch(e){
+    session = null;
+    err.textContent = e.message === "auth" ? "パスワードが違います" : "通信できませんでした（" + e.message + "）";
+  }
+  $("emailLoginBtn").disabled = false;
+}
+$("emailLoginBtn").addEventListener("click", doEmailLogin);
+$("emailPass").addEventListener("keydown", e => { if (e.key === "Enter") doEmailLogin(); });
 $("showPass").addEventListener("click", () => {
   const p = $("loginPass");
   p.type = p.type === "password" ? "text" : "password";
