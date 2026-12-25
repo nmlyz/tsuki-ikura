@@ -115,8 +115,9 @@ nav button.on{background:#e6f3ea;color:var(--accent);font-weight:700}
 <body>
 <div class="wrap">
   <header>
-    <h1>今月いくら</h1><span class="ver">v3.7</span>
+    <h1>今月いくら</h1><span class="ver">v3.8</span>
     <div class="hbtns">
+      <button class="circle" id="bellBtn" aria-label="通知" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span id="bellBadge" style="display:none;position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:999px;background:#d64545;color:#fff;font-size:12px;font-weight:700;line-height:20px;text-align:center;padding:0 5px"></span></button>
       <button class="circle" id="addBtn" aria-label="追加">+</button>
       <button class="circle" id="searchBtn" aria-label="検索"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg></button>
     </div>
@@ -176,6 +177,21 @@ nav button.on{background:#e6f3ea;color:var(--accent);font-weight:700}
       <p id="paydayInfo"></p>
     </div>
     <div class="setrow">
+      <b>支払いアラート</b>
+      <p>支払日が近づいたら通知します。アプリを開いた時と、開いている間1時間ごとに確認します。</p>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <select id="alertSel" style="flex:1;height:52px;padding:0 14px;box-sizing:border-box;border-radius:14px;border:1px solid #cfdccf;background:#f7faf7;color:var(--text);font-size:16px;outline:none">
+          <option value="-1">なし</option>
+          <option value="0">当日</option>
+          <option value="1" selected>1日前から</option>
+          <option value="3">3日前から</option>
+          <option value="7">7日前から</option>
+        </select>
+        <button class="setbtn" id="alertPerm" style="flex:0 0 auto;width:auto;padding:0 18px;border:1px solid var(--accent);border-radius:14px;background:#e6f3ea;color:var(--accent);font-weight:700;cursor:pointer">通知を許可</button>
+      </div>
+      <p id="alertInfo"></p>
+    </div>
+    <div class="setrow">
       <button class="setbtn" id="exportBtn">バックアップを書き出す</button>
       <p>普段は不要です。保存先が使えなくなった時や、別のGoogleアカウントへ移す時の保険として、暗号化ファイルで書き出せます。</p>
     </div>
@@ -192,7 +208,7 @@ nav button.on{background:#e6f3ea;color:var(--accent);font-weight:700}
       <button class="setbtn" id="wipeBtn" style="color:#f59a9a">データを全部消す</button>
       <p id="storageInfo"></p>
     </div>
-    <div class="setrow"><p>今月いくら v3.7<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
+    <div class="setrow"><p>今月いくら v3.8<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
   </main>
 </div>
 
@@ -664,7 +680,7 @@ function renderList(){
   }
   list.innerHTML = html;
 }
-function render(){ renderSummary(); renderList(); renderCal(); renderSettings(); }
+function render(){ renderSummary(); renderList(); renderCal(); renderSettings(); renderBell(); }
 $("repayToggle").addEventListener("click", e => {
   const b = e.target.closest("[data-repay]"); if (!b) return;
   includeRepay = b.dataset.repay === "in";
@@ -897,6 +913,12 @@ function renderSettings(){
   if (!session) return;
   if (document.activeElement !== $("paydayInput"))
     $("paydayInput").value = paydayOf() || "";
+  $("alertSel").value = String(alertDays());
+  $("alertInfo").textContent = !("Notification" in window)
+    ? "通知を使うには、ホーム画面に追加してから開いてください。"
+    : Notification.permission === "granted" ? "通知は許可されています。"
+    : Notification.permission === "denied" ? "通知が拒否されています。端末の設定から許可してください。"
+    : "「通知を許可」を押すと、支払いが近い時に知らせます。";
   $("paydayInfo").textContent = paydayOf()
     ? `毎月${paydayOf()}日が給料日として設定されています。`
     : "月の1日が境目になっています。";
@@ -982,6 +1004,61 @@ $("importFile").addEventListener("change", async e => {
     }
   }
 })();
+
+/* ---------- alerts ---------- */
+function alertDays(){ return settings.alertDays === undefined ? 1 : settings.alertDays; }
+function dueSoon(){
+  const days = alertDays();
+  if (days < 0) return [];
+  const limit = new Date(today0().getTime() + days * 86400000);
+  return activeItems().filter(i => !paidThisMonth(i) && !skippedThisMonth(i))
+    .map(i => ({ i, d: nextDue(i) }))
+    .filter(x => x.d >= today0() && x.d <= limit)
+    .sort((a,b) => a.d - b.d);
+}
+function renderBell(){
+  const n = dueSoon().length, badge = $("bellBadge");
+  badge.style.display = n ? "block" : "none";
+  badge.textContent = n;
+}
+async function notifyDue(){
+  renderBell();
+  const list = dueSoon();
+  if (!list.length || !("Notification" in window) || Notification.permission !== "granted") return;
+  const key = "ti_alerted_" + list.map(x => x.i.id + x.d.toDateString()).join(",");
+  if (localStorage.getItem(key)) return;
+  localStorage.setItem(key, "1");
+  const body = list.map(x => `${x.i.name} ${yen(effAmount(x.i))}（${x.d.getMonth()+1}月${x.d.getDate()}日）`).join("\n");
+  try {
+    const reg = await navigator.serviceWorker.getRegistration();
+    if (reg) await reg.showNotification("支払いが近づいています", { body, icon: "icon.png" });
+    else new Notification("支払いが近づいています", { body });
+  } catch(e){}
+}
+$("bellBtn").addEventListener("click", async () => {
+  const list = dueSoon();
+  if ("Notification" in window && Notification.permission === "default"){
+    await Notification.requestPermission();
+  }
+  if (!list.length){ toast(alertDays() < 0 ? "アラートはオフです" : "近い支払いはありません"); return; }
+  toast(list.map(x => `${x.i.name}（${x.d.getMonth()+1}月${x.d.getDate()}日）`).join("、"));
+  localStorage.removeItem("ti_alerted_" + list.map(x => x.i.id + x.d.toDateString()).join(","));
+  notifyDue();
+});
+$("alertSel").addEventListener("change", () => {
+  settings.alertDays = +$("alertSel").value;
+  queueSave(); renderBell(); renderSettings();
+  toast(settings.alertDays < 0 ? "アラートをオフにしました" : `支払日の${settings.alertDays}日前から通知します`);
+});
+$("alertPerm").addEventListener("click", async () => {
+  if (!("Notification" in window)){ toast("このブラウザは通知に対応していません。ホーム画面に追加してから試してください"); return; }
+  const p = await Notification.requestPermission();
+  renderSettings();
+  if (p === "granted"){ toast("通知を許可しました"); notifyDue(); }
+  else toast("通知が許可されませんでした");
+});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+setInterval(notifyDue, 3600000);
 
 /* ---------- pull to refresh ---------- */
 (function(){
