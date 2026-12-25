@@ -130,7 +130,7 @@ main,.view{overflow-x:hidden;max-width:100vw;box-sizing:border-box}
 <body>
 <div class="wrap">
   <header>
-    <h1>今月いくら</h1><span class="ver">v11.0</span>
+    <h1>今月いくら</h1><span class="ver">v11.1</span>
     <div class="hbtns">
       <button class="circle" id="bellBtn" aria-label="通知" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span id="bellBadge" style="display:none;position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:999px;background:#d64545;color:#fff;font-size:12px;font-weight:700;line-height:20px;text-align:center;padding:0 5px"></span></button>
       <button class="circle" id="addBtn" aria-label="追加">+</button>
@@ -149,10 +149,12 @@ main,.view{overflow-x:hidden;max-width:100vw;box-sizing:border-box}
         <div class="sumlabel" id="sumLabel" style="padding-right:96px">今月あといくら</div>
         <div class="sumtotal" id="sumRemain">¥0</div>
         <div class="bar" id="sumBar"></div>
+        <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:10px">
         <div class="sumsub" id="sumSub"></div>
-        <div id="repayToggle" style="display:inline-flex;gap:4px;margin-top:12px;background:rgba(255,255,255,.14);border-radius:999px;padding:3px">
+        <div id="repayToggle" style="display:inline-flex;gap:4px;flex:0 0 auto;background:rgba(255,255,255,.14);border-radius:999px;padding:3px">
           <button data-repay="in" style="border:none;border-radius:999px;padding:6px 14px;font-size:12px;cursor:pointer;background:transparent;color:#cfe5d6">返済込み</button>
           <button data-repay="out" style="border:none;border-radius:999px;padding:6px 14px;font-size:12px;cursor:pointer;background:transparent;color:#cfe5d6">返済抜き</button>
+        </div>
         </div>
       </div>
       <div class="nextcard" id="nextCard">
@@ -264,7 +266,7 @@ main,.view{overflow-x:hidden;max-width:100vw;box-sizing:border-box}
     <div style="margin-top:26px;text-align:center">
       <button id="wipeBtn" style="border:none;background:none;color:#c0392b;font-size:13px;cursor:pointer;padding:8px">データを全部消す</button>
       <p id="storageInfo" style="color:#9db3a4;font-size:11px;margin:4px 0 0"></p>
-      <p style="color:#9db3a4;font-size:11px;margin:14px 0 0">今月いくら v11.0</p>
+      <p style="color:#9db3a4;font-size:11px;margin:14px 0 0">今月いくら v11.1</p>
     </div>
   </main>
 </div>
