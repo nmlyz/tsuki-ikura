@@ -121,7 +121,7 @@ main,.view{overflow-x:hidden;max-width:100vw;box-sizing:border-box}
 <body>
 <div class="wrap">
   <header>
-    <h1>今月いくら</h1><span class="ver">v6.6</span>
+    <h1>今月いくら</h1><span class="ver">v6.7</span>
     <div class="hbtns">
       <button class="circle" id="bellBtn" aria-label="通知" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span id="bellBadge" style="display:none;position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:999px;background:#d64545;color:#fff;font-size:12px;font-weight:700;line-height:20px;text-align:center;padding:0 5px"></span></button>
       <button class="circle" id="addBtn" aria-label="追加">+</button>
@@ -241,7 +241,7 @@ main,.view{overflow-x:hidden;max-width:100vw;box-sizing:border-box}
       <button class="setbtn" id="wipeBtn" style="color:#f59a9a">データを全部消す</button>
       <p id="storageInfo"></p>
     </div>
-    <div class="setrow"><p>今月いくら v6.6<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
+    <div class="setrow"><p>今月いくら v6.7<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
   </main>
 </div>
 
@@ -765,7 +765,8 @@ function renderList(){
     ? `<div class="sechead"><span style="color:#d64545;font-weight:700">支払期日が近い</span><span>${redItems.length}件　<b>${yen(redItems.reduce((s,i) => s + effAmount(i), 0))}</b></span></div>`
       + redItems.map(cardHTML).join("")
     : "";
-  let redInserted = false;
+  html += redHtml;
+  let redInserted = true;
   for (const [type, label] of [["repay","返済"],["monthly","月払い"],["variable","変動費"],["once","一時的な支払い"]]){
     if (type !== "repay" && !redInserted){ html += redHtml; redInserted = true; }
     const sec = pool.filter(i => i.type === type && (type === "repay" || (!isRed(i) && !paidThisMonth(i)))).sort(sorter);
