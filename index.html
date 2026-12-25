@@ -73,7 +73,7 @@ nav button svg{width:24px;height:24px}
 nav button.on{background:#e6f3ea;color:var(--accent);font-weight:700}
 .sheetbg{position:fixed;inset:0;background:rgba(10,8,18,.6);z-index:40;display:none}
 .sheetbg.open{display:block}
-.sheet{position:fixed;left:0;right:0;bottom:0;max-height:92dvh;overflow-y:auto;overscroll-behavior:contain;z-index:41;background:#fff;border-radius:28px 28px 0 0;padding:10px 20px calc(env(safe-area-inset-bottom) + 22px);max-height:92dvh;overflow-y:auto;display:none;max-width:560px;margin:0 auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-height:92dvh;overflow-y:auto;overscroll-behavior:contain;z-index:41;background:#fff;border-radius:28px 28px 0 0;padding:18px 20px calc(env(safe-area-inset-bottom) + 22px);max-height:92dvh;overflow-y:auto;display:none;max-width:560px;margin:0 auto}
 .sheet.open{display:block}
 .grab{width:44px;height:5px;border-radius:3px;background:#cfdccf;margin:6px auto 14px}
 .sheet h2{margin:0 0 16px;font-size:19px}
@@ -116,7 +116,7 @@ nav button.on{background:#e6f3ea;color:var(--accent);font-weight:700}
 <body>
 <div class="wrap">
   <header>
-    <h1>今月いくら</h1><span class="ver">v4.6</span>
+    <h1>今月いくら</h1><span class="ver">v4.7</span>
     <div class="hbtns">
       <button class="circle" id="bellBtn" aria-label="通知" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span id="bellBadge" style="display:none;position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:999px;background:#d64545;color:#fff;font-size:12px;font-weight:700;line-height:20px;text-align:center;padding:0 5px"></span></button>
       <button class="circle" id="addBtn" aria-label="追加">+</button>
@@ -209,7 +209,7 @@ nav button.on{background:#e6f3ea;color:var(--accent);font-weight:700}
       <button class="setbtn" id="wipeBtn" style="color:#f59a9a">データを全部消す</button>
       <p id="storageInfo"></p>
     </div>
-    <div class="setrow"><p>今月いくら v4.6<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
+    <div class="setrow"><p>今月いくら v4.7<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
   </main>
 </div>
 
@@ -264,9 +264,9 @@ nav button.on{background:#e6f3ea;color:var(--accent);font-weight:700}
     <div class="field"><label>過去の記録（予測のもと）</label>
       <div id="varRecList"></div>
       <div style="display:flex;gap:8px;margin-top:8px">
-        <input id="varRecMonth" type="month" style="flex:1.2;padding:12px;border-radius:14px;border:1px solid #cfdccf;background:#f7faf7;color:var(--text);font-size:15px">
-        <input id="varRecAmt" type="number" inputmode="numeric" min="0" placeholder="金額" style="flex:1;padding:12px;border-radius:14px;border:1px solid #cfdccf;background:#f7faf7;color:var(--text);font-size:15px">
-        <button type="button" id="varRecAdd" style="flex:0 0 auto;padding:0 16px;border-radius:14px;border:1px solid var(--accent);background:#e6f3ea;color:var(--accent);font-weight:700;cursor:pointer">追加</button>
+        <input id="varRecMonth" type="month" style="flex:1.2;height:52px;box-sizing:border-box;padding:0 12px;border-radius:14px;border:1px solid #cfdccf;background:#f7faf7;color:var(--text);font-size:15px">
+        <input id="varRecAmt" type="number" inputmode="numeric" min="0" placeholder="金額" style="flex:1;height:52px;box-sizing:border-box;padding:0 12px;border-radius:14px;border:1px solid #cfdccf;background:#f7faf7;color:var(--text);font-size:15px">
+        <button type="button" id="varRecAdd" style="flex:0 0 auto;height:52px;padding:0 16px;border-radius:14px;border:1px solid var(--accent);background:#e6f3ea;color:var(--accent);font-weight:700;cursor:pointer">追加</button>
       </div>
     </div>
   </div>
@@ -756,7 +756,7 @@ $("list").addEventListener("click", e => {
   if (folder){ repayOpen = !repayOpen; renderList(); return; }
   if (skip){ e.stopPropagation(); skipItem(skip.dataset.skip); return; }
   if (unskip){ e.stopPropagation(); unskipItem(unskip.dataset.unskip); return; }
-  if (enter){ e.stopPropagation(); openSheet(enter.dataset.enter); setTimeout(() => $("fAmount").focus(), 350); return; }
+  if (enter){ e.stopPropagation(); openSheet(enter.dataset.enter); $("fAmount").style.borderColor = "var(--accent)"; setTimeout(() => $("fAmount").style.borderColor = "", 1600); return; }
   if (pay){ e.stopPropagation(); payItem(pay.dataset.pay); return; }
   if (undo){ e.stopPropagation(); undoPay(undo.dataset.undo); return; }
   if (edit) openSheet(edit.dataset.edit);
@@ -765,7 +765,7 @@ $("calList").addEventListener("click", e => {
   const pay = e.target.closest("[data-pay]"), undo = e.target.closest("[data-undo]"), edit = e.target.closest("[data-edit]"), enter = e.target.closest("[data-enter]"), skip = e.target.closest("[data-skip]"), unskip = e.target.closest("[data-unskip]");
   if (skip){ skipItem(skip.dataset.skip); return; }
   if (unskip){ unskipItem(unskip.dataset.unskip); return; }
-  if (enter){ openSheet(enter.dataset.enter); setTimeout(() => $("fAmount").focus(), 350); return; }
+  if (enter){ openSheet(enter.dataset.enter); $("fAmount").style.borderColor = "var(--accent)"; setTimeout(() => $("fAmount").style.borderColor = "", 1600); return; }
   if (pay){ payItem(pay.dataset.pay); return; }
   if (undo){ undoPay(undo.dataset.undo); return; }
   if (edit) openSheet(edit.dataset.edit);
