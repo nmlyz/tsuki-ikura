@@ -121,7 +121,7 @@ main,.view{overflow-x:hidden;max-width:100vw;box-sizing:border-box}
 <body>
 <div class="wrap">
   <header>
-    <h1>今月いくら</h1><span class="ver">v7.7</span>
+    <h1>今月いくら</h1><span class="ver">v7.8</span>
     <div class="hbtns">
       <button class="circle" id="bellBtn" aria-label="通知" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span id="bellBadge" style="display:none;position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:999px;background:#d64545;color:#fff;font-size:12px;font-weight:700;line-height:20px;text-align:center;padding:0 5px"></span></button>
       <button class="circle" id="addBtn" aria-label="追加">+</button>
@@ -178,7 +178,7 @@ main,.view{overflow-x:hidden;max-width:100vw;box-sizing:border-box}
     <div class="sechead"><b>設定</b></div>
     <div class="setrow">
       <b>給料日</b>
-      <p>給料日を境目にします。次の給料日より前の支払いは、来月の日付でも今の分として数えます。空欄なら月の1日が境目です。</p>
+      <p>あなたの給料日を入れてください。このアプリは「給料日から次の給料日の前日まで」を1か月分として数えます。<br>例：給料日が25日なら、12月25日〜1月24日の支払いが「今の分」です。1月4日の支払いも今の分に入ります。<br>空欄にして保存すると、毎月1日が境目になります。</p>
       <div style="display:flex;gap:8px;margin-top:10px">
         <input id="paydayInput" type="number" inputmode="numeric" min="1" max="31" placeholder="例：25" style="flex:1;height:52px;padding:13px 14px;box-sizing:border-box;border-radius:14px;border:1px solid #cfdccf;background:#f7faf7;color:var(--text);font-size:16px;outline:none">
         <button class="setbtn" id="paydaySave" style="flex:0 0 auto;width:auto;padding:0 22px;border:1px solid var(--accent);border-radius:14px;background:#e6f3ea;color:var(--accent);font-weight:700;cursor:pointer">保存</button>
@@ -187,7 +187,7 @@ main,.view{overflow-x:hidden;max-width:100vw;box-sizing:border-box}
     </div>
     <div class="setrow">
       <b>支払いアラート</b>
-      <p>支払日が近づいたら通知します。アプリを開いた時と、開いている間1時間ごとに確認します。</p>
+      <p>支払いが近づいたらスマホに通知を出します。何日前から知らせるかを選んでください。<br>通知を使うには「通知を許可」を押して、スマホ側でも許可してください。ホーム画面に追加して開くと通知が出やすくなります。<br>「状態：通知OFF」にすると通知は止まります。</p>
       <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
         <select id="alertSel" style="flex:1 1 100%;min-width:0;height:52px;padding:0 14px;box-sizing:border-box;border-radius:14px;border:1px solid #cfdccf;background:#f7faf7;color:var(--text);font-size:16px;outline:none">
           <option value="-1">なし</option>
@@ -203,7 +203,7 @@ main,.view{overflow-x:hidden;max-width:100vw;box-sizing:border-box}
     </div>
     <div class="setrow">
       <b>日付の赤文字</b>
-      <p>支払日が近づいたら日付を赤文字にします。黄色はその2倍の日数まで、それより先は緑です。</p>
+      <p>支払いが近づくと、一覧の日付の色が変わります。<br>例：「5日前から赤」なら、5日以内は赤、6〜10日後は黄色、それより先は緑です。<br>赤になったものは一覧の「支払期日が近い」に集まります。</p>
       <select id="redSel" style="width:100%;height:52px;margin-top:10px;padding:0 14px;box-sizing:border-box;border-radius:14px;border:1px solid #cfdccf;background:#f7faf7;color:var(--text);font-size:16px;outline:none">
         <option value="1">1日前から赤</option>
         <option value="3">3日前から赤</option>
@@ -214,7 +214,7 @@ main,.view{overflow-x:hidden;max-width:100vw;box-sizing:border-box}
     </div>
     <div class="setrow">
       <b>表示を早める</b>
-      <p>実際の支払日より早い日付で表示します。表示が給料日より前になっても、その期間の支払いとして数えます（消えません）。</p>
+      <p>「本当の期限より少し早めに払いたい」人向けです。表示される日付だけを早めます。<br>例：「1日早く表示」なら、25日の支払いが24日と表示されます。<br>金額の数え方は変わりません。24日と表示されても今の分から消えたりはしません。</p>
       <select id="earlySel" style="width:100%;height:52px;margin-top:10px;padding:0 14px;box-sizing:border-box;border-radius:14px;border:1px solid #cfdccf;background:#f7faf7;color:var(--text);font-size:16px;outline:none">
         <option value="0" selected>早めない</option>
         <option value="1">1日早く表示</option>
@@ -226,16 +226,16 @@ main,.view{overflow-x:hidden;max-width:100vw;box-sizing:border-box}
     </div>
     <div class="setrow">
       <b>借入先名の伏字</b>
-      <p>ONにすると返済の名前は先頭2文字だけ見えて、残りは＊になります。名前の横の目のマークを押すとその項目だけ見えます。</p>
+      <p>借りている会社の名前を、人に見られたくない時に隠せます。<br>例：ONにすると「プロミス」が「プロ＊＊」と表示されます。<br>名前の横の目のマークを押すと、その項目だけ本当の名前が見えます。</p>
       <button class="setbtn" id="maskToggle" style="margin-top:10px;border:1px solid var(--accent);border-radius:14px;background:#e6f3ea;color:var(--accent);font-weight:700;cursor:pointer">状態：伏字OFF</button>
     </div>
     <div class="setrow">
       <button class="setbtn" id="exportBtn">バックアップを書き出す</button>
-      <p>普段は不要です。保存先が使えなくなった時や、別のGoogleアカウントへ移す時の保険として、暗号化ファイルで書き出せます。</p>
+      <p>登録した内容をファイルに保存します。普段は押さなくて大丈夫です。<br>別のGoogleアカウントへ移したい時や、念のための控えが欲しい時に使います。ファイルにはパスワードがかかります。</p>
     </div>
     <div class="setrow">
       <button class="setbtn" id="importBtn">バックアップを読み込む</button>
-      <p>書き出したファイルを選ぶと、今のデータと入れ替わります。</p>
+      <p>「バックアップを書き出す」で作ったファイルを選ぶと、その内容に戻せます。今の登録内容は上書きされて消えるので注意してください。</p>
       <input type="file" id="importFile" accept=".json,application/json" class="hidden">
     </div>
     <div class="setrow">
@@ -246,7 +246,7 @@ main,.view{overflow-x:hidden;max-width:100vw;box-sizing:border-box}
       <button class="setbtn" id="wipeBtn" style="color:#f59a9a">データを全部消す</button>
       <p id="storageInfo"></p>
     </div>
-    <div class="setrow"><p>今月いくら v7.7<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
+    <div class="setrow"><p>今月いくら v7.8<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
   </main>
 </div>
 
