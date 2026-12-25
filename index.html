@@ -256,7 +256,7 @@ main,.view{overflow-x:hidden;max-width:100vw;box-sizing:border-box}
     <div style="margin-top:26px;text-align:center">
       <button id="wipeBtn" style="border:none;background:none;color:#c0392b;font-size:13px;cursor:pointer;padding:8px">データを全部消す</button>
       <p id="storageInfo" style="color:#9db3a4;font-size:11px;margin:4px 0 0"></p>
-      <p style="color:#9db3a4;font-size:11px;margin:14px 0 0">今月いくら v10.3</p>
+      <p style="color:#9db3a4;font-size:11px;margin:14px 0 0">今月いくら v10.4</p>
     </div>
   </main>
 </div>
@@ -739,8 +739,28 @@ function predict(i){
   return { amt: Math.round(use.reduce((s,m) => s + (+rec[m] || 0), 0) / use.length), months: use.length };
 }
 function hasActual(i){ return i.type !== "variable" || (i.records && i.records[dueYm(i)] != null); }
+function amountAsOf(i){
+  const hist = i.amtHist || [];
+  if (!hist.length) return +i.amount || 0;
+  const d = nextDue(i);
+  const key = d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+  let amt = hist[0].amount;
+  for (const h of hist) if (h.from <= key) amt = h.amount;
+  return amt;
+}
+function amountNote(i){
+  const hist = i.amtHist || [];
+  if (!hist.length || i.type === "variable") return "";
+  const d = nextDue(i);
+  const key = d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+  let cur = hist[0];
+  for (const h of hist) if (h.from <= key) cur = h;
+  if (cur.amount === (+i.amount || 0)) return "";
+  const p = cur.from.split("-");
+  return p[0] === "0000" ? "変更前の金額" : `${+p[1]}月${+p[2]}日時点の金額`;
+}
 function effAmount(i){
-  if (i.type !== "variable") return +i.amount || 0;
+  if (i.type !== "variable") return amountAsOf(i);
   const rec = i.records || {};
   if (rec[dueYm(i)] != null && +rec[dueYm(i)] > 0) return +rec[dueYm(i)];
   if (+i.estimate > 0) return +i.estimate;
@@ -851,7 +871,7 @@ function cardHTML(i){
     </div>
     <div class="cright">
       <div class="camt">${i.type === "variable" && !hasActual(i) && !predict(i) ? "未入力" : yen(effAmount(i))}</div>
-      <div class="camtlabel">${i.type === "repay" ? "次回返済" : i.type === "variable" ? (hasActual(i) ? "変動費・今月" : "予測") : i.type === "once" ? "その月だけ" : "月額"}</div>
+      <div class="camtlabel">${amountNote(i) || (i.type === "repay" ? "次回返済" : i.type === "variable" ? (hasActual(i) ? "変動費・今月" : "予測") : i.type === "once" ? "その月だけ" : "月額")}</div>
     </div>
     ${btn ? `<div style="flex-basis:100%;display:flex;justify-content:flex-end">${btn}</div>` : ""}
   </div>`;
@@ -1136,7 +1156,16 @@ $("saveBtn").addEventListener("click", () => {
     estimate: formType === "variable" && $("fEstimate").value !== "" ? +$("fEstimate").value : null,
     records: formType === "variable" ? formRecords : (editingId ? (items.find(x => x.id === editingId).records || {}) : {}) };
   if (editingId){
-    Object.assign(items.find(x => x.id === editingId), data);
+    const it = items.find(x => x.id === editingId);
+    if (formType !== "variable" && amount !== (+it.amount || 0)){
+      const t = new Date();
+      const today = t.getFullYear() + "-" + String(t.getMonth()+1).padStart(2,"0") + "-" + String(t.getDate()).padStart(2,"0");
+      it.amtHist = it.amtHist && it.amtHist.length ? it.amtHist : [{from:"0000-01-01", amount:+it.amount || 0}];
+      it.amtHist = it.amtHist.filter(h => h.from !== today);
+      it.amtHist.push({from: today, amount});
+      it.amtHist.sort((a,b) => a.from < b.from ? -1 : 1);
+    }
+    Object.assign(it, data);
   } else {
     items.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2,7), paidMonths: [], ...data });
   }
