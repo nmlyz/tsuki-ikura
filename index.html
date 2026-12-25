@@ -237,24 +237,27 @@ main,.view{overflow-x:hidden;max-width:100vw;box-sizing:border-box}
       <p>借りている会社の名前を、人に見られたくない時に隠せます。<br>例：ONにすると「プロミス」が「プロ＊＊」と表示されます。<br>名前の横の目のマークを押すと、その項目だけ本当の名前が見えます。</p>
       <button class="setbtn" id="maskToggle" style="margin-top:10px;border:1px solid var(--accent);border-radius:14px;background:#e6f3ea;color:var(--accent);font-weight:700;cursor:pointer">状態：伏字OFF</button>
     </div>
-    <div class="setrow">
-      <button class="setbtn" id="exportBtn">バックアップを書き出す</button>
-      <p>登録した内容をファイルに保存します。普段は押さなくて大丈夫です。<br>別のGoogleアカウントへ移したい時や、念のための控えが欲しい時に使います。ファイルにはパスワードがかかります。</p>
-    </div>
-    <div class="setrow">
-      <button class="setbtn" id="importBtn">バックアップを読み込む</button>
-      <p>「バックアップを書き出す」で作ったファイルを選ぶと、その内容に戻せます。今の登録内容は上書きされて消えるので注意してください。</p>
+    <div class="sechead" style="margin-top:22px"><b>データ</b></div>
+    <div style="background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 1px 4px rgba(20,50,35,.08)">
+      <button id="exportBtn" style="width:100%;display:flex;align-items:center;gap:12px;padding:17px 18px;border:none;background:none;cursor:pointer;text-align:left;font-size:15px;color:var(--text)">
+        <span style="flex:1">バックアップを書き出す</span><span style="color:#b7c6ba;font-size:18px">›</span>
+      </button>
+      <div style="height:1px;background:#eef2ec;margin:0 18px"></div>
+      <button id="importBtn" style="width:100%;display:flex;align-items:center;gap:12px;padding:17px 18px;border:none;background:none;cursor:pointer;text-align:left;font-size:15px;color:var(--text)">
+        <span style="flex:1">バックアップを読み込む</span><span style="color:#b7c6ba;font-size:18px">›</span>
+      </button>
       <input type="file" id="importFile" accept=".json,application/json" class="hidden">
     </div>
-    <div class="setrow">
-      <button class="setbtn" id="logoutBtn">ログアウト</button>
-      <p id="accountInfo"></p>
+    <div class="sechead" style="margin-top:22px"><b>アカウント</b></div>
+    <div style="background:#fff;border-radius:20px;padding:18px;box-shadow:0 1px 4px rgba(20,50,35,.08)">
+      <p id="accountInfo" style="margin:0 0 14px;color:var(--muted);font-size:13px;word-break:break-all"></p>
+      <button id="logoutBtn" style="width:100%;padding:15px;border:none;border-radius:14px;background:#d64545;color:#fff;font-size:16px;font-weight:700;cursor:pointer">ログアウト</button>
     </div>
-    <div class="setrow">
-      <button class="setbtn" id="wipeBtn" style="color:#f59a9a">データを全部消す</button>
-      <p id="storageInfo"></p>
+    <div style="margin-top:26px;text-align:center">
+      <button id="wipeBtn" style="border:none;background:none;color:#c0392b;font-size:13px;cursor:pointer;padding:8px">データを全部消す</button>
+      <p id="storageInfo" style="color:#9db3a4;font-size:11px;margin:4px 0 0"></p>
+      <p style="color:#9db3a4;font-size:11px;margin:14px 0 0">今月いくら v10.3</p>
     </div>
-    <div class="setrow"><p>今月いくら v10.2<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
   </main>
 </div>
 
