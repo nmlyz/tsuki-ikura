@@ -116,7 +116,7 @@ nav button.on{background:#e6f3ea;color:var(--accent);font-weight:700}
 <body>
 <div class="wrap">
   <header>
-    <h1>今月いくら</h1><span class="ver">v4.8</span>
+    <h1>今月いくら</h1><span class="ver">v5.0</span>
     <div class="hbtns">
       <button class="circle" id="bellBtn" aria-label="通知" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span id="bellBadge" style="display:none;position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:999px;background:#d64545;color:#fff;font-size:12px;font-weight:700;line-height:20px;text-align:center;padding:0 5px"></span></button>
       <button class="circle" id="addBtn" aria-label="追加">+</button>
@@ -154,7 +154,7 @@ nav button.on{background:#e6f3ea;color:var(--accent);font-weight:700}
       <button class="tab" data-tab="archived">アーカイブ</button>
     </div>
     <div class="filters" id="filters">
-      <select id="typeFilter"><option value="">種別</option><option value="repay">返済</option><option value="monthly">月払い</option><option value="variable">変動費</option></select>
+      <select id="typeFilter"><option value="">種別</option><option value="repay">返済</option><option value="once">一時的</option><option value="monthly">月払い</option><option value="variable">変動費</option></select>
       <select id="sortSel"><option value="day" selected>支払日が近い順</option><option value="amount">金額順</option><option value="name">名前順</option></select>
     </div>
     <div id="list"></div>
@@ -209,7 +209,7 @@ nav button.on{background:#e6f3ea;color:var(--accent);font-weight:700}
       <button class="setbtn" id="wipeBtn" style="color:#f59a9a">データを全部消す</button>
       <p id="storageInfo"></p>
     </div>
-    <div class="setrow"><p>今月いくら v4.8<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
+    <div class="setrow"><p>今月いくら v5.0<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
   </main>
 </div>
 
@@ -249,11 +249,13 @@ nav button.on{background:#e6f3ea;color:var(--accent);font-weight:700}
     <button data-type="monthly">月払い</button>
     <button data-type="variable">変動費</button>
     <button data-type="repay">返済</button>
+    <button data-type="once">一時的</button>
   </div>
   <div class="field"><label>名前</label><input id="fName" type="text" placeholder="例：家賃"></div>
   <div class="row2">
     <div class="field"><label id="amtLabel">毎月の金額（円）</label><input id="fAmount" type="number" inputmode="numeric" min="0" placeholder="0"></div>
-    <div class="field"><label>支払日（毎月○日）</label><input id="fDay" type="number" inputmode="numeric" min="1" max="31" placeholder="27"></div>
+    <div class="field" id="dayField"><label>支払日（毎月○日）</label><input id="fDay" type="number" inputmode="numeric" min="1" max="31" placeholder="27"></div>
+    <div class="field" id="dateField" style="display:none"><label>支払日</label><input id="fDate" type="date"></div>
   </div>
   <div class="row2" id="repayFields">
     <div class="field"><label>残高（円）</label><input id="fBalance" type="number" inputmode="numeric" min="0" placeholder="0"></div>
@@ -350,9 +352,22 @@ function dueYm(item){ return ymOf(dueInCycle(item, cycleStartOf(new Date()))); }
 function cycleKeyOf(date){ const cs = cycleStartOf(date); return `${cs.getFullYear()}-${String(cs.getMonth()+1).padStart(2,"0")}-${String(cs.getDate()).padStart(2,"0")}`; }
 const paidForDate = (item, date) => (item.paidMonths || []).includes(cycleKeyOf(date)) || (item.paidMonths || []).includes(ymOf(date));
 const skippedForDate = (item, date) => (item.skippedMonths || []).includes(cycleKeyOf(date)) || (item.skippedMonths || []).includes(ymOf(date));
-const paidThisMonth = item => (item.paidMonths || []).includes(cycleKey()) || (item.paidMonths || []).includes(dueYm(item));
-const skippedThisMonth = item => (item.skippedMonths || []).includes(cycleKey()) || (item.skippedMonths || []).includes(dueYm(item));
+function onceDate(item){ const [y,m,d] = (item.date || "").split("-").map(Number); return new Date(y, (m || 1) - 1, d || 1); }
+const paidThisMonth = item => item.type === "once"
+  ? (item.paidMonths || []).includes("once")
+  : (item.paidMonths || []).includes(cycleKey()) || (item.paidMonths || []).includes(dueYm(item));
+const skippedThisMonth = item => item.type === "once"
+  ? (item.skippedMonths || []).includes("once")
+  : (item.skippedMonths || []).includes(cycleKey()) || (item.skippedMonths || []).includes(dueYm(item));
+function inCurrentCycle(item){
+  if (item.type !== "once") return true;
+  const d = onceDate(item);
+  if (d >= nextCycleStartOf(new Date())) return false;
+  if ((paidThisMonth(item) || skippedThisMonth(item)) && d < cycleStartOf(new Date())) return false;
+  return true;
+}
 function nextDue(item){
+  if (item.type === "once") return onceDate(item);
   const cs = cycleStartOf(new Date());
   if (!paidThisMonth(item) && !skippedThisMonth(item)) return dueInCycle(item, cs);
   return dueInCycle(item, nextCycleStartOf(new Date()));
@@ -548,7 +563,9 @@ function predict(i){
   const rec = i.records || {};
   const past = Object.keys(rec).filter(m => m < dueYm(i)).sort().slice(-6);
   if (!past.length) return null;
-  return { amt: Math.round(past.reduce((s,m) => s + (+rec[m] || 0), 0) / past.length), months: past.length };
+  const big = past.filter(m => (+rec[m] || 0) >= 1000);
+  const use = big.length ? big : past;
+  return { amt: Math.round(use.reduce((s,m) => s + (+rec[m] || 0), 0) / use.length), months: use.length };
 }
 function hasActual(i){ return i.type !== "variable" || (i.records && i.records[dueYm(i)] != null); }
 function effAmount(i){
@@ -561,7 +578,7 @@ function effAmount(i){
 let includeRepay = localStorage.getItem("ti_include_repay") !== "0";
 let repayOpen = false;
 function renderSummary(){
-  const act = activeItems().filter(i => !skippedThisMonth(i) && (includeRepay || i.type !== "repay"));
+  const act = activeItems().filter(i => inCurrentCycle(i) && !skippedThisMonth(i) && (includeRepay || i.type !== "repay"));
   document.querySelectorAll("#repayToggle button").forEach(b => {
     const on = (b.dataset.repay === "in") === includeRepay;
     b.style.background = on ? "#fff" : "transparent";
@@ -634,12 +651,12 @@ function cardHTML(i){
     <div class="icon" style="background:${i.color || "#c9c4d6"}">${iconSvg(i.icon)}</div>
     <div class="cmain">
       <div class="cname">${esc(i.name)}</div>
-      <div class="cmeta"><span class="chip"><i style="background:${i.color || "#c9c4d6"}"></i>${esc(i.cat || (i.type === "repay" ? "リボ払い" : i.type === "variable" ? "変動費" : "固定費"))}</span><span style="color:${dateColor};font-weight:700">${dateTxt}</span></div>
+      <div class="cmeta"><span class="chip"><i style="background:${i.color || "#c9c4d6"}"></i>${esc(i.cat || (i.type === "repay" ? "リボ払い" : i.type === "variable" ? "変動費" : i.type === "once" ? "一時的" : "固定費"))}</span><span style="color:${dateColor};font-weight:700">${dateTxt}</span></div>
       ${bal}
     </div>
     <div class="cright">
       <div class="camt">${i.type === "variable" && !hasActual(i) && !predict(i) ? "未入力" : yen(effAmount(i))}</div>
-      <div class="camtlabel">${i.type === "repay" ? "次回返済" : i.type === "variable" ? (hasActual(i) ? "変動費・今月" : "予測") : "月額"}</div>
+      <div class="camtlabel">${i.type === "repay" ? "次回返済" : i.type === "variable" ? (hasActual(i) ? "変動費・今月" : "予測") : i.type === "once" ? "その月だけ" : "月額"}</div>
     </div>
     ${btn ? `<div style="flex-basis:100%;display:flex;justify-content:flex-end">${btn}</div>` : ""}
   </div>`;
@@ -660,7 +677,7 @@ function renderList(){
   let pool = items.filter(i =>
     (tab === "all" ? i.status !== "archived" : i.status === tab) &&
     (!typeF || i.type === typeF) &&
-    (!q || (i.name + " " + (i.cat || "")).toLowerCase().includes(q)));
+    (!q || (i.name + " " + (i.cat || "")).toLowerCase().includes(q)) && inCurrentCycle(i));
   const sorter = sort === "day" ? (a,b) => nextDue(a) - nextDue(b)
     : sort === "name" ? (a,b) => a.name.localeCompare(b.name, "ja")
     : (a,b) => effAmount(b) - effAmount(a);
@@ -671,7 +688,7 @@ function renderList(){
   }
   if (!pool.length){ list.innerHTML = `<div class="empty">ここには何もありません</div>`; return; }
   let html = "";
-  for (const [type, label] of [["repay","返済"],["monthly","月払い"],["variable","変動費"]]){
+  for (const [type, label] of [["repay","返済"],["monthly","月払い"],["variable","変動費"],["once","一時的な支払い"]]){
     const sec = pool.filter(i => i.type === type).sort(sorter);
     if (!sec.length) continue;
     const sum = sec.filter(i => i.status === "active" && !skippedThisMonth(i)).reduce((s,i) => s + effAmount(i), 0);
@@ -711,7 +728,7 @@ $("repayToggle").addEventListener("click", e => {
 function payItem(id){
   const i = items.find(x => x.id === id); if (!i) return;
   if (!confirm(`${i.name}（${yen(effAmount(i))}）を支払い完了にしますか？`)) return;
-  const ym = cycleKey();
+  const ym = i.type === "once" ? "once" : cycleKey();
   i.paidMonths = i.paidMonths || [];
   if (paidThisMonth(i)) return;
   i.paidMonths.push(ym);
@@ -726,7 +743,7 @@ function payItem(id){
 function undoPay(id){
   const i = items.find(x => x.id === id); if (!i) return;
   if (!confirm(`${i.name} の支払い完了を取り消して、未払いに戻しますか？`)) return;
-  const ym = cycleKey();
+  const ym = i.type === "once" ? "once" : cycleKey();
   i.paidMonths = (i.paidMonths || []).filter(m => m !== ym && m !== dueYm(i));
   if (i.type === "repay" && i.balance != null && i.balance !== "")
     i.balance = (+i.balance || 0) + (+i.amount || 0);
@@ -738,7 +755,7 @@ function skipItem(id){
   const i = items.find(x => x.id === id); if (!i) return;
   if (!confirm(`${i.name}（${yen(effAmount(i))}）を今月スキップしますか？合計に入らなくなります。`)) return;
   i.skippedMonths = i.skippedMonths || [];
-  const ym = cycleKey();
+  const ym = i.type === "once" ? "once" : cycleKey();
   if (!i.skippedMonths.includes(ym)) i.skippedMonths.push(ym);
   queueSave(); render();
   toast(`${i.name} は今月スキップ（合計に入りません）`);
@@ -746,7 +763,7 @@ function skipItem(id){
 function unskipItem(id){
   const i = items.find(x => x.id === id); if (!i) return;
   if (!confirm(`${i.name} のスキップを取り消しますか？`)) return;
-  const ym = cycleKey();
+  const ym = i.type === "once" ? "once" : cycleKey();
   i.skippedMonths = (i.skippedMonths || []).filter(m => m !== ym && m !== dueYm(i));
   queueSave(); render();
   toast("スキップを戻しました");
@@ -797,8 +814,11 @@ function buildPickers(){
   document.querySelectorAll("#typeSeg button").forEach(b => b.classList.toggle("on", b.dataset.type === formType));
   $("repayFields").style.display = formType === "repay" ? "" : "none";
   $("varFields").style.display = formType === "variable" ? "" : "none";
+  $("dayField").style.display = formType === "once" ? "none" : "";
+  $("dateField").style.display = formType === "once" ? "" : "none";
   $("amtLabel").textContent = formType === "repay" ? "毎月の返済額（円）"
-    : formType === "variable" ? `今月（${new Date().getMonth()+1}月）の金額（円）` : "毎月の金額（円）";
+    : formType === "variable" ? `今月（${new Date().getMonth()+1}月）の金額（円）`
+    : formType === "once" ? "金額（円）" : "毎月の金額（円）";
   if (formType === "variable") renderVarRecords();
   const cats = [...new Set(items.map(i => i.cat).filter(Boolean))];
   $("catList").innerHTML = cats.map(c => `<option value="${esc(c)}">`).join("");
@@ -842,6 +862,7 @@ function openSheet(id){
   $("fName").value = i ? i.name : "";
   $("fAmount").value = i ? (i.type === "variable" ? (formRecords[dueYm(i)] ?? "") : i.amount) : "";
   $("fDay").value = i ? i.day : "";
+  $("fDate").value = i && i.date ? i.date : (() => { const t = new Date(); return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,"0")}-${String(t.getDate()).padStart(2,"0")}`; })();
   $("fBalance").value = i && i.balance != null ? i.balance : "";
   $("fRate").value = i && i.rate != null ? i.rate : "";
   $("fCat").value = i ? (i.cat || "") : "";
@@ -860,12 +881,15 @@ $("saveBtn").addEventListener("click", () => {
   const day = Math.min(31, Math.max(1, +$("fDay").value || 1));
   if (!name){ toast("名前を入れてください"); return; }
   if (formType !== "variable" && !amount){ toast("金額を入れてください"); return; }
+  if (formType === "once" && !$("fDate").value){ toast("支払日を選んでください"); return; }
   if (formType === "variable"){
     const key = editingId ? dueYm(items.find(x => x.id === editingId)) : curYm();
     if ($("fAmount").value === "") delete formRecords[key];
     else formRecords[key] = amount;
   }
-  const data = { type: formType, name, amount, day,
+  const data = { type: formType, name, amount,
+    day: formType === "once" ? +$("fDate").value.split("-")[2] : day,
+    date: formType === "once" ? $("fDate").value : null,
     balance: formType === "repay" && $("fBalance").value !== "" ? +$("fBalance").value : null,
     rate: formType === "repay" && $("fRate").value !== "" ? +$("fRate").value : null,
     cat: $("fCat").value.trim(), status: $("fStatus").value,
@@ -896,7 +920,7 @@ function renderCal(){
   for (let s = 0; s < first.getDay(); s++) html += "<div></div>";
   const t = today0();
   for (let d = 1; d <= days; d++){
-    const due = activeItems().filter(i => clampDay(y, m, i.day || 1) === d);
+    const due = activeItems().filter(i => i.type === "once" ? i.date === `${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}` : clampDay(y, m, i.day || 1) === d);
     const date = new Date(y, m, d);
     const sum = due.filter(i => !skippedForDate(i, date) && !paidForDate(i, date)).reduce((s,i) => s + effAmount(i), 0);
     const allDone = due.length && sum === 0;
@@ -906,7 +930,7 @@ function renderCal(){
   $("calGrid").innerHTML = html;
   const sel = calSel || t.getDate();
   const dueSel = (y === t.getFullYear() && m === t.getMonth() || calSel)
-    ? activeItems().filter(i => clampDay(y, m, i.day || 1) === sel) : [];
+    ? activeItems().filter(i => i.type === "once" ? i.date === `${y}-${String(m+1).padStart(2,"0")}-${String(sel).padStart(2,"0")}` : clampDay(y, m, i.day || 1) === sel) : [];
   $("calList").innerHTML = dueSel.length
     ? `<div class="sechead"><span>${m+1}月${sel}日の支払い</span><span><b>${yen(dueSel.filter(i => !skippedForDate(i, new Date(y, m, sel)) && !paidForDate(i, new Date(y, m, sel))).reduce((s,i) => s + effAmount(i), 0))}</b></span></div>` + dueSel.map(cardHTML).join("")
     : "";
@@ -1035,7 +1059,7 @@ function dueSoon(){
   const days = alertDays();
   if (days < 0) return [];
   const limit = new Date(today0().getTime() + days * 86400000);
-  return activeItems().filter(i => !paidThisMonth(i) && !skippedThisMonth(i))
+  return activeItems().filter(i => inCurrentCycle(i) && !paidThisMonth(i) && !skippedThisMonth(i))
     .map(i => ({ i, d: nextDue(i) }))
     .filter(x => x.d >= today0() && x.d <= limit)
     .sort((a,b) => a.d - b.d);
