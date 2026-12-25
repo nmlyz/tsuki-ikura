@@ -848,7 +848,7 @@ $("repayToggle").addEventListener("click", e => {
 /* ---------- pay / undo ---------- */
 function payItem(id){
   const i = items.find(x => x.id === id); if (!i) return;
-  if (!confirm(`${i.name}（${yen(effAmount(i))}）を支払い完了にしますか？`)) return;
+  if (!confirm(`${dispName(i)}（${yen(effAmount(i))}）を支払い完了にしますか？`)) return;
   const ym = i.type === "once" ? "once" : cycleKey();
   i.paidMonths = i.paidMonths || [];
   if (paidThisMonth(i)) return;
@@ -859,11 +859,11 @@ function payItem(id){
   history.push({ id: Date.now() + "-" + id, itemId: id, name: i.name, amount: effAmount(i),
     date: `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`, ym });
   queueSave(); render();
-  toast(`${i.name} 支払い完了`);
+  toast(`${dispName(i)} 支払い完了`);
 }
 function undoPay(id){
   const i = items.find(x => x.id === id); if (!i) return;
-  if (!confirm(`${i.name} の支払い完了を取り消して、未払いに戻しますか？`)) return;
+  if (!confirm(`${dispName(i)} の支払い完了を取り消して、未払いに戻しますか？`)) return;
   const ym = i.type === "once" ? "once" : cycleKey();
   i.paidMonths = (i.paidMonths || []).filter(m => m !== ym && m !== dueYm(i));
   if (i.type === "repay" && i.balance != null && i.balance !== "")
@@ -874,16 +874,16 @@ function undoPay(id){
 }
 function skipItem(id){
   const i = items.find(x => x.id === id); if (!i) return;
-  if (!confirm(`${i.name}（${yen(effAmount(i))}）を今月スキップしますか？合計に入らなくなります。`)) return;
+  if (!confirm(`${dispName(i)}（${yen(effAmount(i))}）を今月スキップしますか？合計に入らなくなります。`)) return;
   i.skippedMonths = i.skippedMonths || [];
   const ym = i.type === "once" ? "once" : cycleKey();
   if (!i.skippedMonths.includes(ym)) i.skippedMonths.push(ym);
   queueSave(); render();
-  toast(`${i.name} は今月スキップ（合計に入りません）`);
+  toast(`${dispName(i)} は今月スキップ（合計に入りません）`);
 }
 function unskipItem(id){
   const i = items.find(x => x.id === id); if (!i) return;
-  if (!confirm(`${i.name} のスキップを取り消しますか？`)) return;
+  if (!confirm(`${dispName(i)} のスキップを取り消しますか？`)) return;
   const ym = i.type === "once" ? "once" : cycleKey();
   i.skippedMonths = (i.skippedMonths || []).filter(m => m !== ym && m !== dueYm(i));
   queueSave(); render();
