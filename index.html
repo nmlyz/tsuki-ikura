@@ -115,7 +115,7 @@ nav button.on{background:#e6f3ea;color:var(--accent);font-weight:700}
 <body>
 <div class="wrap">
   <header>
-    <h1>今月いくら</h1><span class="ver">v3.6</span>
+    <h1>今月いくら</h1><span class="ver">v3.7</span>
     <div class="hbtns">
       <button class="circle" id="addBtn" aria-label="追加">+</button>
       <button class="circle" id="searchBtn" aria-label="検索"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg></button>
@@ -153,7 +153,7 @@ nav button.on{background:#e6f3ea;color:var(--accent);font-weight:700}
     </div>
     <div class="filters" id="filters">
       <select id="typeFilter"><option value="">種別</option><option value="repay">返済</option><option value="monthly">月払い</option><option value="variable">変動費</option></select>
-      <select id="sortSel"><option value="amount">金額順</option><option value="day">支払日順</option><option value="name">名前順</option></select>
+      <select id="sortSel"><option value="day" selected>支払日が近い順</option><option value="amount">金額順</option><option value="name">名前順</option></select>
     </div>
     <div id="list"></div>
   </main>
@@ -192,7 +192,7 @@ nav button.on{background:#e6f3ea;color:var(--accent);font-weight:700}
       <button class="setbtn" id="wipeBtn" style="color:#f59a9a">データを全部消す</button>
       <p id="storageInfo"></p>
     </div>
-    <div class="setrow"><p>今月いくら v3.6<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
+    <div class="setrow"><p>今月いくら v3.7<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
   </main>
 </div>
 
@@ -629,7 +629,7 @@ function renderList(){
     (tab === "all" ? i.status !== "archived" : i.status === tab) &&
     (!typeF || i.type === typeF) &&
     (!q || (i.name + " " + (i.cat || "")).toLowerCase().includes(q)));
-  const sorter = sort === "day" ? (a,b) => (a.day||0) - (b.day||0)
+  const sorter = sort === "day" ? (a,b) => nextDue(a) - nextDue(b)
     : sort === "name" ? (a,b) => a.name.localeCompare(b.name, "ja")
     : (a,b) => effAmount(b) - effAmount(a);
   if (!items.length){
