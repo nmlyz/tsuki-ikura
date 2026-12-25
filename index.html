@@ -46,20 +46,20 @@ header h1{font-size:22px;margin:0;letter-spacing:.08em}
 .filters select{appearance:none;-webkit-appearance:none;background-color:#fff;color:var(--text);border:1px solid #cfdccf;border-radius:999px;padding:9px 30px 9px 16px;font-size:14px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%236b7a6e' fill='none' stroke-width='1.6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 13px center;background-size:10px 6px}
 .sechead{display:flex;justify-content:space-between;align-items:baseline;margin:20px 4px 10px;color:var(--muted);font-size:15px}
 .sechead b{color:var(--text);font-size:16px}
-.card{display:flex;gap:14px;align-items:flex-start;border-radius:20px;padding:16px;margin-bottom:12px;cursor:pointer;background:var(--card);box-shadow:0 1px 4px rgba(20,50,35,.08)}
+.card{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;border-radius:20px;padding:16px;margin-bottom:12px;cursor:pointer;background:var(--card);box-shadow:0 1px 4px rgba(20,50,35,.08)}
 .card.paid{opacity:.55}
 .icon{flex:0 0 auto;width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#2a2738}
 .icon svg{width:27px;height:27px}
 .cmain{flex:1;min-width:0}
 .cname{font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cmeta{display:flex;align-items:center;gap:8px;margin-top:5px;font-size:13px;color:var(--muted);flex-wrap:wrap}
-.chip{background:#eef2ec;border-radius:999px;padding:3px 10px;font-size:12px;color:#42564a;display:inline-flex;align-items:center;gap:6px}
+.chip{white-space:nowrap;background:#eef2ec;border-radius:999px;padding:3px 10px;font-size:12px;color:#42564a;display:inline-flex;align-items:center;gap:6px}
 .chip i{width:7px;height:7px;border-radius:50%;display:inline-block}
 .cbal{font-size:13px;color:var(--muted);margin-top:5px}
 .cright{text-align:right;flex:0 0 auto}
 .camt{font-size:19px;font-weight:800}
 .camtlabel{font-size:12px;color:var(--muted);margin-top:2px}
-.paybtn{margin-top:10px;border:1px solid var(--accent);background:#e6f3ea;color:var(--accent);border-radius:999px;padding:8px 14px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+.paybtn{margin-top:0;border:1px solid var(--accent);background:#e6f3ea;color:var(--accent);border-radius:999px;padding:8px 14px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
 .paybtn.skip{border-color:#cfdccf;background:#fff;color:var(--muted);font-weight:400}
 .paybtn.done{border-color:#cfdccf;background:transparent;color:var(--muted);font-weight:400}
 .empty{text-align:center;color:var(--muted);padding:56px 20px;line-height:1.9}
@@ -114,7 +114,7 @@ nav button.on{background:#e6f3ea;color:var(--accent);font-weight:700}
 <body>
 <div class="wrap">
   <header>
-    <h1>今月いくら</h1><span class="ver">v2.9</span>
+    <h1>今月いくら</h1><span class="ver">v3.0</span>
     <div class="hbtns">
       <button class="circle" id="addBtn" aria-label="追加">+</button>
       <button class="circle" id="searchBtn" aria-label="検索"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg></button>
@@ -182,7 +182,7 @@ nav button.on{background:#e6f3ea;color:var(--accent);font-weight:700}
       <button class="setbtn" id="wipeBtn" style="color:#f59a9a">データを全部消す</button>
       <p id="storageInfo"></p>
     </div>
-    <div class="setrow"><p>今月いくら v2.9<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
+    <div class="setrow"><p>今月いくら v3.0<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
   </main>
 </div>
 
@@ -561,8 +561,8 @@ function cardHTML(i){
     <div class="cright">
       <div class="camt">${i.type === "variable" && !hasActual(i) && !predict(i) ? "未入力" : yen(effAmount(i))}</div>
       <div class="camtlabel">${i.type === "repay" ? "次回返済" : i.type === "variable" ? (hasActual(i) ? "変動費・今月" : "予測") : "月額"}</div>
-      ${btn}
     </div>
+    ${btn ? `<div style="flex-basis:100%;display:flex;justify-content:flex-end">${btn}</div>` : ""}
   </div>`;
 }
 function renderList(){
