@@ -106,11 +106,12 @@ nav button.on{background:#e6f3ea;color:var(--accent);font-weight:700}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .hidden{display:none!important}
 </style>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <h1>今月いくら</h1><span class="ver">v2.0</span>
+    <h1>今月いくら</h1><span class="ver">v2.1</span>
     <div class="hbtns">
       <button class="circle" id="addBtn" aria-label="追加">+</button>
       <button class="circle" id="searchBtn" aria-label="検索"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg></button>
@@ -174,7 +175,7 @@ nav button.on{background:#e6f3ea;color:var(--accent);font-weight:700}
       <button class="setbtn" id="wipeBtn" style="color:#f59a9a">データを全部消す</button>
       <p id="storageInfo"></p>
     </div>
-    <div class="setrow"><p>今月いくら v2.0<br>データは暗号化されてクラウドに保存されます。別の端末でも同じ電話番号とパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
+    <div class="setrow"><p>今月いくら v2.1<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
   </main>
 </div>
 
@@ -187,12 +188,10 @@ nav button.on{background:#e6f3ea;color:var(--accent);font-weight:700}
 <div id="login" class="hidden" style="position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px">
   <div style="width:100%;max-width:380px">
     <div style="text-align:center;font-size:26px;font-weight:800;letter-spacing:.08em;margin-bottom:6px">今月いくら</div>
-    <p style="text-align:center;color:var(--muted);font-size:13px;line-height:1.8;margin:0 0 18px">データは暗号化されて保存されるので、<br>機種変更しても同じ電話番号とパスワードで戻ります。</p>
-    <div class="seg" id="authSeg">
-      <button data-mode="login" class="on">ログイン</button>
-      <button data-mode="register">新規登録</button>
-    </div>
-    <div class="field"><label>電話番号</label><input id="loginPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="09012345678"></div>
+    <p style="text-align:center;color:var(--muted);font-size:13px;line-height:1.8;margin:0 0 18px">Googleアカウントで本人確認して、<br>パスワードで暗号化して保存します。<br>機種変更しても同じGoogleアカウントとパスワードで戻ります。</p>
+    <div id="gBtn" style="display:flex;justify-content:center;min-height:44px"></div>
+    <p id="gStatus" style="color:var(--muted);font-size:13px;text-align:center;min-height:20px"></p>
+    <div id="passArea" class="hidden">
     <div class="field"><label id="passLabel">パスワード</label>
       <div style="display:flex;gap:8px">
         <input id="loginPass" type="password" autocomplete="current-password" placeholder="8文字以上" style="flex:1">
@@ -201,7 +200,8 @@ nav button.on{background:#e6f3ea;color:var(--accent);font-weight:700}
     </div>
     <div class="field hidden" id="pass2Field"><label>パスワード（もう一度）</label><input id="loginPass2" type="password" autocomplete="new-password" placeholder="同じものをもう一度"></div>
     <button class="savebtn" id="loginBtn">ログイン</button>
-    <p id="loginErr" style="color:#f59a9a;font-size:13px;text-align:center;min-height:20px"></p>
+    </div>
+    <p id="loginErr" style="color:#c0392b;font-size:13px;text-align:center;min-height:20px"></p>
     <p style="color:var(--muted);font-size:12px;line-height:1.8;text-align:center">パスワードを忘れると暗号化が解けず、データは戻りません。<br>忘れないものにしてください。</p>
     <p id="pingInfo" style="color:var(--muted);font-size:12px;text-align:center">保存先に接続確認中…</p>
   </div>
@@ -290,15 +290,14 @@ async function pbkdf2(password, salt, bits){
   const km = await crypto.subtle.importKey("raw", te.encode(password), "PBKDF2", false, ["deriveBits","deriveKey"]);
   return { km, salt: te.encode(salt) };
 }
-async function deriveSession(phone, password){
-  const id = await sha256hex("tsukiikura-id:" + phone);
-  const a = await pbkdf2(password, "tsukiikura-auth:" + phone);
+async function deriveSession(id, password, label){
+  const a = await pbkdf2(password, "tsukiikura-auth:" + id);
   const authBits = await crypto.subtle.deriveBits({name:"PBKDF2", salt:a.salt, iterations:310000, hash:"SHA-256"}, a.km, 256);
   const auth = [...new Uint8Array(authBits)].map(x => x.toString(16).padStart(2,"0")).join("");
-  const e = await pbkdf2(password, "tsukiikura-enc:" + phone);
+  const e = await pbkdf2(password, "tsukiikura-enc:" + id);
   const encKey = await crypto.subtle.deriveKey({name:"PBKDF2", salt:e.salt, iterations:310000, hash:"SHA-256"}, e.km,
     {name:"AES-GCM", length:256}, true, ["encrypt","decrypt"]);
-  return { id, auth, phone, encKey };
+  return { id, auth, label, encKey };
 }
 async function encryptJSON(key, obj){
   const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -324,14 +323,15 @@ async function api(path, body){
 }
 async function persistSession(){
   const jwk = await crypto.subtle.exportKey("jwk", session.encKey);
-  localStorage.setItem("ti_session", JSON.stringify({id:session.id, auth:session.auth, phone:session.phone, jwk}));
+  localStorage.setItem("ti_session", JSON.stringify({id:session.id, auth:session.auth, label:session.label, jwk}));
 }
 async function restoreSession(){
   try {
     const s = JSON.parse(localStorage.getItem("ti_session") || "null");
     if (!s) return false;
+    if (s.phone){ localStorage.removeItem("ti_session"); localStorage.removeItem("ti_cache"); return false; }
     const encKey = await crypto.subtle.importKey("jwk", s.jwk, {name:"AES-GCM", length:256}, true, ["encrypt","decrypt"]);
-    session = { id:s.id, auth:s.auth, phone:s.phone, encKey };
+    session = { id:s.id, auth:s.auth, label:s.label, encKey };
     return true;
   } catch(e){ return false; }
 }
@@ -384,45 +384,56 @@ async function push(){
 }
 window.addEventListener("online", () => { if (dirty) push(); });
 
-/* ---------- login / register ---------- */
-let authMode = "login";
-$("authSeg").addEventListener("click", e => {
-  const b = e.target.closest("[data-mode]"); if (!b) return;
-  authMode = b.dataset.mode;
-  document.querySelectorAll("#authSeg button").forEach(x => x.classList.toggle("on", x === b));
-  $("pass2Field").classList.toggle("hidden", authMode !== "register");
-  $("passLabel").textContent = authMode === "register" ? "パスワード（ここで決める）" : "パスワード";
-  $("loginPass").autocomplete = authMode === "register" ? "new-password" : "current-password";
-  $("loginBtn").textContent = authMode === "register" ? "新規登録する" : "ログイン";
-  $("loginErr").textContent = "";
-});
+/* ---------- google login ---------- */
+const GOOGLE_CLIENT_ID = "99716240871-0kfu6q9mcqe4t4cqqu8vpqu8cc6a8r64.apps.googleusercontent.com";
+let pendingGoogle = null;
+async function onGoogleCredential(resp){
+  const err = $("loginErr"); err.textContent = "";
+  $("gStatus").textContent = "Googleアカウントを確認中…";
+  try {
+    const r = await api("/v2/id", {credential: resp.credential});
+    if (r.status !== 200) throw new Error("google " + r.status);
+    pendingGoogle = { credential: resp.credential, id: r.body.id, exists: r.body.exists, email: r.body.email };
+    $("gStatus").textContent = r.body.email + (r.body.exists ? "（登録済み）" : "（初めての登録）");
+    $("passArea").classList.remove("hidden");
+    $("pass2Field").classList.toggle("hidden", r.body.exists);
+    $("passLabel").textContent = r.body.exists ? "パスワード" : "パスワード（ここで決める）";
+    $("loginPass").autocomplete = r.body.exists ? "current-password" : "new-password";
+    $("loginBtn").textContent = r.body.exists ? "ログイン" : "新規登録する";
+    $("loginPass").focus();
+  } catch(e){
+    $("gStatus").textContent = "";
+    err.textContent = "Googleアカウントを確認できませんでした（" + e.message + "）";
+  }
+}
+function initGoogle(){
+  if (!window.google || !google.accounts) { setTimeout(initGoogle, 400); return; }
+  google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: onGoogleCredential });
+  google.accounts.id.renderButton($("gBtn"), { type:"standard", theme:"outline", size:"large", text:"continue_with", shape:"pill", locale:"ja", width:300 });
+}
+initGoogle();
 async function doLogin(){
-  const phone = $("loginPhone").value.replace(/[^0-9]/g, "");
-  const pass = $("loginPass").value;
   const err = $("loginErr");
-  if (phone.length < 10){ err.textContent = "電話番号を入れてください"; return; }
+  if (!pendingGoogle){ err.textContent = "先にGoogleでログインしてください"; return; }
+  const pass = $("loginPass").value;
   if (pass.length < 8){ err.textContent = "パスワードは8文字以上にしてください"; return; }
-  if (authMode === "register" && $("loginPass2").value !== pass){
+  if (!pendingGoogle.exists && $("loginPass2").value !== pass){
     err.textContent = "パスワードが2回とも同じになっていません"; return;
   }
   $("loginBtn").disabled = true; err.textContent = "確認中…";
   try {
-    session = await deriveSession(phone, pass);
-    const found = await pull();
-    if (authMode === "register" && found){
-      session = null;
-      err.textContent = "この電話番号は登録済みです。ログインしてください";
-      $("loginBtn").disabled = false; return;
-    }
-    if (authMode === "login" && !found){
-      session = null;
-      err.textContent = "この電話番号は未登録です。新規登録してください";
-      $("loginBtn").disabled = false; return;
-    }
-    if (!found){
-      items = []; history = []; serverUpdatedAt = 0;
-      await push();
+    session = await deriveSession(pendingGoogle.id, pass, pendingGoogle.email);
+    if (!pendingGoogle.exists){
+      items = []; history = [];
+      const blob = await encryptJSON(session.encKey, {items, history});
+      const r = await api("/v2/register", {credential: pendingGoogle.credential, auth: session.auth, blob});
+      if (r.status === 409){ err.textContent = "登録済みです。もう一度Googleでログインしてください"; session = null; $("loginBtn").disabled = false; return; }
+      if (r.status !== 200) throw new Error("register " + r.status);
+      serverUpdatedAt = r.body.updatedAt; cacheLocal(blob, serverUpdatedAt);
       toast("新規登録しました");
+    } else {
+      const found = await pull();
+      if (!found) throw new Error("not found");
     }
     await persistSession();
     $("login").classList.add("hidden");
@@ -430,9 +441,7 @@ async function doLogin(){
   } catch(e){
     session = null;
     err.textContent = e.message === "auth"
-      ? (authMode === "register"
-          ? "この電話番号は登録済みです。ログインしてください"
-          : "パスワードが違います")
+      ? "パスワードが違います"
       : "通信できませんでした（" + e.name + ": " + e.message + "）";
   }
   $("loginBtn").disabled = false;
@@ -444,6 +453,7 @@ $("showPass").addEventListener("click", () => {
   $("showPass").textContent = p.type === "password" ? "表示" : "隠す";
 });
 $("loginPass").addEventListener("keydown", e => { if (e.key === "Enter") doLogin(); });
+$("loginPass2").addEventListener("keydown", e => { if (e.key === "Enter") doLogin(); });
 </script>
 <script>
 "use strict";
