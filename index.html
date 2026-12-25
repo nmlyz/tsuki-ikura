@@ -115,7 +115,7 @@ nav button.on{background:#e6f3ea;color:var(--accent);font-weight:700}
 <body>
 <div class="wrap">
   <header>
-    <h1>今月いくら</h1><span class="ver">v3.3</span>
+    <h1>今月いくら</h1><span class="ver">v3.4</span>
     <div class="hbtns">
       <button class="circle" id="addBtn" aria-label="追加">+</button>
       <button class="circle" id="searchBtn" aria-label="検索"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg></button>
@@ -192,7 +192,7 @@ nav button.on{background:#e6f3ea;color:var(--accent);font-weight:700}
       <button class="setbtn" id="wipeBtn" style="color:#f59a9a">データを全部消す</button>
       <p id="storageInfo"></p>
     </div>
-    <div class="setrow"><p>今月いくら v3.3<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
+    <div class="setrow"><p>今月いくら v3.4<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
   </main>
 </div>
 
@@ -986,18 +986,25 @@ $("importFile").addEventListener("change", async e => {
     dist = e.touches[0].clientY - startY;
     if (dist > 0){
       e.preventDefault();
-      const d = Math.min(dist * 0.5, 90);
-      ptr.style.opacity = Math.min(d / 50, 1);
-      ptr.style.transform = `translate(-50%, ${d - 50}px)`;
-      spin.style.transform = `rotate(${d * 4}deg)`;
+      const d = Math.min(dist * 0.45, 84);
+      wrap.style.transition = "none";
+      wrap.style.transform = `translateY(${d}px)`;
+      ptr.style.opacity = Math.min(d / 40, 1);
+      ptr.style.transform = `translate(-50%, ${d - 46}px)`;
+      spin.style.transform = `rotate(${d * 5}deg)`;
     }
   }, {passive:false});
   wrap.addEventListener("touchend", async () => {
     if (startY === null) return;
-    const go = dist > 140;
+    const go = dist > 130;
     startY = null; dist = 0;
-    if (!go){ ptr.style.opacity = 0; ptr.style.transform = "translate(-50%,-60px)"; return; }
+    wrap.style.transition = "transform .25s ease";
+    if (!go){
+      wrap.style.transform = "";
+      ptr.style.opacity = 0; ptr.style.transform = "translate(-50%,-60px)"; return;
+    }
     refreshing = true;
+    wrap.style.transform = "translateY(56px)";
     ptr.style.opacity = 1;
     ptr.style.transform = "translate(-50%, 6px)";
     spin.style.animation = "ptrspin .7s linear infinite";
@@ -1006,6 +1013,7 @@ $("importFile").addEventListener("change", async e => {
       toast("更新しました");
     } catch(e){ toast("更新できませんでした"); }
     spin.style.animation = "";
+    wrap.style.transform = "";
     ptr.style.opacity = 0;
     ptr.style.transform = "translate(-50%,-60px)";
     refreshing = false;
