@@ -659,7 +659,7 @@ function renderSummary(){
   const hasPred = act.some(i => i.type === "variable" && !hasActual(i) && predict(i));
   if (viewOffset > 0){
     const ve1 = new Date(ve.getFullYear(), ve.getMonth(), ve.getDate() - 1);
-    $("sumLabel").textContent = `推定・${vs.getMonth()+1}月${vs.getDate()}日〜${ve1.getMonth()+1}月${ve1.getDate()}日分（給料日${ve.getMonth()+1}月${ve.getDate()}日）までに支払う金額`;
+    $("sumLabel").textContent = `推定・給料日（${ve.getMonth()+1}月${ve.getDate()}日）までに支払う金額`;
     $("sumRemain").textContent = yen(total);
     $("sumSub").innerHTML = act.length
       ? `合計 <b>${yen(total)}</b>・${act.length}件${hasPred ? "（変動費は予測）" : ""}<br>まだ支払いは始まっていません`
@@ -673,7 +673,7 @@ function renderSummary(){
   } else if (paydayOf()){
     const np = nextCycleStartOf(now);
     const vs0 = cycleStartOf(now), ve0 = new Date(np.getFullYear(), np.getMonth(), np.getDate() - 1);
-    $("sumLabel").textContent = `${vs0.getMonth()+1}月${vs0.getDate()}日〜${ve0.getMonth()+1}月${ve0.getDate()}日分・次の給料日（${np.getMonth()+1}月${np.getDate()}日）までに支払う金額`;
+    $("sumLabel").textContent = `次の給料日（${np.getMonth()+1}月${np.getDate()}日）までに支払う金額`;
     $("sumRemain").textContent = yen(remain);
     $("sumSub").innerHTML = act.length
       ? `合計 <b>${yen(total)}</b>・${act.length}件${hasPred ? "（予測込み）" : ""}<br>支払済み <b>${yen(paid)}</b>`
