@@ -122,7 +122,7 @@ main,.view{overflow-x:hidden;max-width:100vw;box-sizing:border-box}
 <body>
 <div class="wrap">
   <header>
-    <h1>今月いくら</h1><span class="ver">v8.7</span>
+    <h1>今月いくら</h1><span class="ver">v8.8</span>
     <div class="hbtns">
       <button class="circle" id="bellBtn" aria-label="通知" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span id="bellBadge" style="display:none;position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:999px;background:#d64545;color:#fff;font-size:12px;font-weight:700;line-height:20px;text-align:center;padding:0 5px"></span></button>
       <button class="circle" id="addBtn" aria-label="追加">+</button>
@@ -247,7 +247,7 @@ main,.view{overflow-x:hidden;max-width:100vw;box-sizing:border-box}
       <button class="setbtn" id="wipeBtn" style="color:#f59a9a">データを全部消す</button>
       <p id="storageInfo"></p>
     </div>
-    <div class="setrow"><p>今月いくら v8.7<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
+    <div class="setrow"><p>今月いくら v8.8<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
   </main>
 </div>
 
@@ -798,7 +798,7 @@ function renderList(){
         <div class="cmain">
           <div class="cname">返済フォルダ</div>
           <div class="cmeta"><span>${sec.length}件・残高合計 ${yen(balSum)}</span></div>
-          ${nearCount ? `<div style="color:#d64545;font-weight:700;font-size:13px;margin-top:4px">支払期日が近いものが${nearCount}件あります<br>直近：${esc(dispName(nearFirst))} ${displayDue(nearFirst).getMonth()+1}月${displayDue(nearFirst).getDate()}日 ${yen(effAmount(nearFirst))}</div>` : ""}
+          ${nearCount ? `<div style="color:#d64545;font-weight:700;font-size:13px;margin-top:4px"><span style="white-space:nowrap">期日が近いもの ${nearCount}件</span><br>直近：${esc(dispName(nearFirst))} ${displayDue(nearFirst).getMonth()+1}月${displayDue(nearFirst).getDate()}日 ${yen(effAmount(nearFirst))}</div>` : ""}
         </div>
         <div class="cright">
           <div class="camt">${yen(sum)}</div>
@@ -1057,8 +1057,9 @@ function jpHolidayName(y, m, d){
   const autumn = Math.floor(23.2488 + 0.242194 * (y - 1980) - Math.floor((y - 1980) / 4));
   if (m === 2 && d === spring) return "春分の日";
   if (m === 8 && d === autumn) return "秋分の日";
+  if (fixed[`${m+1}-${d}`]) return fixed[`${m+1}-${d}`];
   if (jpHoliday(y, m, d)) return "振替休日";
-  return fixed[`${m+1}-${d}`] || events[`${m+1}-${d}`] || null;
+  return events[`${m+1}-${d}`] || null;
 }
 function jpHoliday(y, m, d){
   const fixed = {"1-1":1,"2-11":1,"2-23":1,"4-29":1,"5-3":1,"5-4":1,"5-5":1,"8-11":1,"11-3":1,"11-23":1};
