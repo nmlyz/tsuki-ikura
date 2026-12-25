@@ -122,7 +122,7 @@ main,.view{overflow-x:hidden;max-width:100vw;box-sizing:border-box}
 <body>
 <div class="wrap">
   <header>
-    <h1>今月いくら</h1><span class="ver">v10.1</span>
+    <h1>今月いくら</h1><span class="ver">v10.2</span>
     <div class="hbtns">
       <button class="circle" id="bellBtn" aria-label="通知" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span id="bellBadge" style="display:none;position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:999px;background:#d64545;color:#fff;font-size:12px;font-weight:700;line-height:20px;text-align:center;padding:0 5px"></span></button>
       <button class="circle" id="addBtn" aria-label="追加">+</button>
@@ -254,7 +254,7 @@ main,.view{overflow-x:hidden;max-width:100vw;box-sizing:border-box}
       <button class="setbtn" id="wipeBtn" style="color:#f59a9a">データを全部消す</button>
       <p id="storageInfo"></p>
     </div>
-    <div class="setrow"><p>今月いくら v10.1<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
+    <div class="setrow"><p>今月いくら v10.2<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
   </main>
 </div>
 
@@ -278,8 +278,6 @@ main,.view{overflow-x:hidden;max-width:100vw;box-sizing:border-box}
     <div id="googleArea">
     <div id="gBtn" style="display:flex;justify-content:center;min-height:44px"></div>
     <p id="gStatus" style="color:var(--muted);font-size:13px;text-align:center;min-height:20px"></p>
-    <div style="border-top:1px solid #eef2ec;margin-top:6px;padding-top:14px;color:var(--muted);font-size:12.5px;line-height:2">
-      <div>・Googleアカウントで本人確認します</div>
       <div>・データはパスワードで暗号化して保存します</div>
       <div>・機種変更しても同じアカウントで戻ります</div>
     </div>
@@ -302,8 +300,8 @@ main,.view{overflow-x:hidden;max-width:100vw;box-sizing:border-box}
     <button class="savebtn" id="loginBtn">ログイン</button>
     </div>
     <p id="loginErr" style="color:#c0392b;font-size:13px;text-align:center;min-height:20px"></p>
-    <p style="color:var(--muted);font-size:12px;line-height:1.8;text-align:center">パスワードを忘れると暗号化が解けず、データは戻りません。<br>忘れないものにしてください。</p>
-    <p id="pingInfo" style="color:var(--muted);font-size:12px;text-align:center">保存先に接続確認中…</p>
+    <p style="color:#9db3a4;font-size:11px;line-height:1.8;text-align:center;margin:14px 0 0">データは暗号化して保存されます</p>
+    <p id="pingInfo" style="display:none"></p>
   </div>
 </div>
 
