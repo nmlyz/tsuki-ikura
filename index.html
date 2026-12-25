@@ -121,7 +121,7 @@ main,.view{overflow-x:hidden;max-width:100vw;box-sizing:border-box}
 <body>
 <div class="wrap">
   <header>
-    <h1>今月いくら</h1><span class="ver">v7.6</span>
+    <h1>今月いくら</h1><span class="ver">v7.7</span>
     <div class="hbtns">
       <button class="circle" id="bellBtn" aria-label="通知" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span id="bellBadge" style="display:none;position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:999px;background:#d64545;color:#fff;font-size:12px;font-weight:700;line-height:20px;text-align:center;padding:0 5px"></span></button>
       <button class="circle" id="addBtn" aria-label="追加">+</button>
@@ -246,7 +246,7 @@ main,.view{overflow-x:hidden;max-width:100vw;box-sizing:border-box}
       <button class="setbtn" id="wipeBtn" style="color:#f59a9a">データを全部消す</button>
       <p id="storageInfo"></p>
     </div>
-    <div class="setrow"><p>今月いくら v7.6<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
+    <div class="setrow"><p>今月いくら v7.7<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
   </main>
 </div>
 
@@ -1037,12 +1037,29 @@ $("delBtn").addEventListener("click", () => {
 });
 
 /* ---------- calendar ---------- */
+function jpHoliday(y, m, d){
+  const fixed = {"1-1":1,"2-11":1,"2-23":1,"4-29":1,"5-3":1,"5-4":1,"5-5":1,"8-11":1,"11-3":1,"11-23":1};
+  const nthMon = (mm, n) => { const f = new Date(y, mm, 1); return 1 + ((8 - f.getDay()) % 7) + (n - 1) * 7; };
+  const spring = Math.floor(20.8431 + 0.242194 * (y - 1980) - Math.floor((y - 1980) / 4));
+  const autumn = Math.floor(23.2488 + 0.242194 * (y - 1980) - Math.floor((y - 1980) / 4));
+  const isHol = (mm, dd) => !!fixed[`${mm+1}-${dd}`]
+    || (mm === 0 && dd === nthMon(0,2)) || (mm === 6 && dd === nthMon(6,3))
+    || (mm === 8 && dd === nthMon(8,3)) || (mm === 9 && dd === nthMon(9,2))
+    || (mm === 2 && dd === spring) || (mm === 8 && dd === autumn);
+  if (isHol(m, d)) return true;
+  const date = new Date(y, m, d);
+  if (date.getDay() === 1){ // 振替休日
+    const prev = new Date(y, m, d - 1);
+    if (prev.getDay() === 0 && isHol(prev.getMonth(), prev.getDate())) return true;
+  }
+  return false;
+}
 function renderCal(){
   const y = calCursor.getFullYear(), m = calCursor.getMonth();
   $("calTitle").textContent = `${y}年${m+1}月`;
   const first = new Date(y, m, 1), days = new Date(y, m+1, 0).getDate();
   const ym = ymOf(first);
-  let html = ["日","月","火","水","木","金","土"].map(d => `<div class="caldow">${d}</div>`).join("");
+  let html = ["日","月","火","水","木","金","土"].map((d,idx) => `<div class="caldow" style="${idx === 0 ? "color:#d64545;font-weight:700" : idx === 6 ? "color:#3b7dd8;font-weight:700" : ""}">${d}</div>`).join("");
   for (let s = 0; s < first.getDay(); s++) html += "<div></div>";
   const t = today0();
   for (let d = 1; d <= days; d++){
@@ -1052,7 +1069,9 @@ function renderCal(){
     const sum = due.filter(i => !skippedForDate(i, date) && !paidForDate(i, date)).reduce((s,i) => s + effAmount(i), 0);
     const allDone = due.length && sum === 0;
     const isToday = t.getFullYear() === y && t.getMonth() === m && t.getDate() === d;
-    html += `<div class="calday ${isToday ? "today" : ""} ${calSel === d ? "sel" : ""}" data-day="${d}">${d}${sum ? `<span class="amt">${sum.toLocaleString()}</span>` : allDone ? `<span class="amt done">✓</span>` : ""}</div>`;
+    const dow = date.getDay();
+    const dayColor = (dow === 0 || jpHoliday(y, m, d)) ? "color:#d64545;font-weight:700" : dow === 6 ? "color:#3b7dd8;font-weight:700" : "";
+    html += `<div class="calday ${isToday ? "today" : ""} ${calSel === d ? "sel" : ""}" data-day="${d}"><span style="${dayColor}">${d}</span>${sum ? `<span class="amt">${sum.toLocaleString()}</span>` : allDone ? `<span class="amt done">✓</span>` : ""}</div>`;
   }
   $("calGrid").innerHTML = html;
   const sel = calSel || t.getDate();
