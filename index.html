@@ -116,7 +116,7 @@ nav button.on{background:#e6f3ea;color:var(--accent);font-weight:700}
 <body>
 <div class="wrap">
   <header>
-    <h1>今月いくら</h1><span class="ver">v4.5</span>
+    <h1>今月いくら</h1><span class="ver">v4.6</span>
     <div class="hbtns">
       <button class="circle" id="bellBtn" aria-label="通知" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span id="bellBadge" style="display:none;position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:999px;background:#d64545;color:#fff;font-size:12px;font-weight:700;line-height:20px;text-align:center;padding:0 5px"></span></button>
       <button class="circle" id="addBtn" aria-label="追加">+</button>
@@ -209,7 +209,7 @@ nav button.on{background:#e6f3ea;color:var(--accent);font-weight:700}
       <button class="setbtn" id="wipeBtn" style="color:#f59a9a">データを全部消す</button>
       <p id="storageInfo"></p>
     </div>
-    <div class="setrow"><p>今月いくら v4.5<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
+    <div class="setrow"><p>今月いくら v4.6<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
   </main>
 </div>
 
@@ -619,7 +619,7 @@ function cardHTML(i){
   const skipped = skippedThisMonth(i) && i.status === "active";
   const diffDays = Math.round((nextDue(i) - today0()) / 86400000);
   const dateColor = (paid || skipped || i.status !== "active") ? "var(--muted)"
-    : diffDays <= 3 ? "#d64545" : diffDays <= 7 ? "#d9a400" : "#2e9e5b";
+    : diffDays <= 5 ? "#d64545" : diffDays <= 10 ? "#d9a400" : "#2e9e5b";
   const btn = i.status === "active"
     ? (paid
       ? `<button class="paybtn done" data-undo="${i.id}">✓ 支払済み（戻す）</button>`
@@ -678,7 +678,7 @@ function renderList(){
     if (type === "repay" && typeF !== "repay"){
       const balSum = sec.filter(i => i.status === "active").reduce((s,i) => s + (+i.balance || 0), 0);
       const nearCount = sec.filter(i => i.status === "active" && !paidThisMonth(i) && !skippedThisMonth(i)
-        && Math.round((nextDue(i) - today0()) / 86400000) <= 3).length;
+        && Math.round((nextDue(i) - today0()) / 86400000) <= 5).length;
       html += `<div class="card" data-folder="repay" style="align-items:center;cursor:pointer">
         <div class="icon" style="background:#e6f3ea;color:var(--accent)"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div>
         <div class="cmain">
