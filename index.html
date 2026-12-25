@@ -118,7 +118,7 @@ input[type="date"],input[type="month"]{-webkit-appearance:none;appearance:none;m
 <body>
 <div class="wrap">
   <header>
-    <h1>今月いくら</h1><span class="ver">v5.3</span>
+    <h1>今月いくら</h1><span class="ver">v5.4</span>
     <div class="hbtns">
       <button class="circle" id="bellBtn" aria-label="通知" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span id="bellBadge" style="display:none;position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:999px;background:#d64545;color:#fff;font-size:12px;font-weight:700;line-height:20px;text-align:center;padding:0 5px"></span></button>
       <button class="circle" id="addBtn" aria-label="追加">+</button>
@@ -195,6 +195,17 @@ input[type="date"],input[type="month"]{-webkit-appearance:none;appearance:none;m
       <p id="alertInfo"></p>
     </div>
     <div class="setrow">
+      <b>日付の赤文字</b>
+      <p>支払日が近づいたら日付を赤文字にします。黄色はその2倍の日数まで、それより先は緑です。</p>
+      <select id="redSel" style="width:100%;height:52px;margin-top:10px;padding:0 14px;box-sizing:border-box;border-radius:14px;border:1px solid #cfdccf;background:#f7faf7;color:var(--text);font-size:16px;outline:none">
+        <option value="1">1日前から赤</option>
+        <option value="3">3日前から赤</option>
+        <option value="5" selected>5日前から赤</option>
+        <option value="7">1週間前から赤</option>
+        <option value="14">2週間前から赤</option>
+      </select>
+    </div>
+    <div class="setrow">
       <button class="setbtn" id="exportBtn">バックアップを書き出す</button>
       <p>普段は不要です。保存先が使えなくなった時や、別のGoogleアカウントへ移す時の保険として、暗号化ファイルで書き出せます。</p>
     </div>
@@ -211,7 +222,7 @@ input[type="date"],input[type="month"]{-webkit-appearance:none;appearance:none;m
       <button class="setbtn" id="wipeBtn" style="color:#f59a9a">データを全部消す</button>
       <p id="storageInfo"></p>
     </div>
-    <div class="setrow"><p>今月いくら v5.3<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
+    <div class="setrow"><p>今月いくら v5.4<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
   </main>
 </div>
 
@@ -638,7 +649,7 @@ function cardHTML(i){
   const skipped = skippedThisMonth(i) && i.status === "active";
   const diffDays = Math.round((nextDue(i) - today0()) / 86400000);
   const dateColor = (paid || skipped || i.status !== "active") ? "var(--muted)"
-    : diffDays <= 5 ? "#d64545" : diffDays <= 10 ? "#d9a400" : "#2e9e5b";
+    : diffDays <= redDays() ? "#d64545" : diffDays <= redDays() * 2 ? "#d9a400" : "#2e9e5b";
   const btn = i.status === "active"
     ? (paid
       ? `<button class="paybtn done" data-undo="${i.id}">✓ 支払済み（戻す）</button>`
@@ -684,7 +695,7 @@ function renderList(){
     : sort === "name" ? (a,b) => a.name.localeCompare(b.name, "ja")
     : (a,b) => effAmount(b) - effAmount(a);
   const isRed = i => i.status === "active" && !paidThisMonth(i) && !skippedThisMonth(i)
-    && Math.round((nextDue(i) - today0()) / 86400000) <= 5;
+    && Math.round((nextDue(i) - today0()) / 86400000) <= redDays();
   const sorter = (a,b) => (isRed(b) - isRed(a)) || baseSorter(a,b);
   if (!items.length){
     list.innerHTML = `<div class="empty">毎月かかるものを登録すると、<br>今月あといくらかが分かります。<br><button id="emptyAdd">最初の1件を追加</button></div>`;
@@ -700,7 +711,7 @@ function renderList(){
     if (type === "repay" && typeF !== "repay"){
       const balSum = sec.filter(i => i.status === "active").reduce((s,i) => s + (+i.balance || 0), 0);
       const nearCount = sec.filter(i => i.status === "active" && !paidThisMonth(i) && !skippedThisMonth(i)
-        && Math.round((nextDue(i) - today0()) / 86400000) <= 5).length;
+        && Math.round((nextDue(i) - today0()) / 86400000) <= redDays()).length;
       html += `<div class="card" data-folder="repay" style="align-items:center;cursor:pointer">
         <div class="icon" style="background:#e6f3ea;color:var(--accent)"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div>
         <div class="cmain">
@@ -967,6 +978,7 @@ function renderSettings(){
   if (document.activeElement !== $("paydayInput"))
     $("paydayInput").value = paydayOf() || "";
   $("alertSel").value = String(alertDays());
+  $("redSel").value = String(redDays());
   $("alertInfo").textContent = !("Notification" in window)
     ? "通知を使うには、ホーム画面に追加してから開いてください。"
     : Notification.permission === "granted" ? "通知は許可されています。"
@@ -1059,6 +1071,7 @@ $("importFile").addEventListener("change", async e => {
 })();
 
 /* ---------- alerts ---------- */
+function redDays(){ return settings.redDays === undefined ? 5 : settings.redDays; }
 function alertDays(){ return settings.alertDays === undefined ? 1 : settings.alertDays; }
 function dueSoon(){
   const days = alertDays();
@@ -1123,6 +1136,11 @@ $("alertSel").addEventListener("change", () => {
   settings.alertDays = +$("alertSel").value;
   queueSave(); renderBell(); renderSettings();
   toast(settings.alertDays < 0 ? "アラートをオフにしました" : `支払日の${settings.alertDays}日前から通知します`);
+});
+$("redSel").addEventListener("change", () => {
+  settings.redDays = +$("redSel").value;
+  queueSave(); render();
+  toast(`支払日の${settings.redDays}日前から赤文字にします`);
 });
 $("alertPerm").addEventListener("click", async () => {
   if (!("Notification" in window)){ toast("このブラウザは通知に対応していません。ホーム画面に追加してから試してください"); return; }
