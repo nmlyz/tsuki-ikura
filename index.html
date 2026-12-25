@@ -115,7 +115,7 @@ nav button.on{background:#e6f3ea;color:var(--accent);font-weight:700}
 <body>
 <div class="wrap">
   <header>
-    <h1>今月いくら</h1><span class="ver">v3.2</span>
+    <h1>今月いくら</h1><span class="ver">v3.3</span>
     <div class="hbtns">
       <button class="circle" id="addBtn" aria-label="追加">+</button>
       <button class="circle" id="searchBtn" aria-label="検索"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg></button>
@@ -167,6 +167,15 @@ nav button.on{background:#e6f3ea;color:var(--accent);font-weight:700}
   <main id="viewSet" class="hidden">
     <div class="sechead"><b>設定</b></div>
     <div class="setrow">
+      <b>給料日</b>
+      <p>給料日を境目にします。次の給料日より前の支払いは、来月の日付でも今の分として数えます。空欄なら月の1日が境目です。</p>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <input id="paydayInput" type="number" inputmode="numeric" min="1" max="31" placeholder="例：25" style="flex:1;height:52px;padding:13px 14px;box-sizing:border-box;border-radius:14px;border:1px solid #cfdccf;background:#f7faf7;color:var(--text);font-size:16px;outline:none">
+        <button class="setbtn" id="paydaySave" style="flex:0 0 auto;width:auto;padding:0 22px;border:1px solid var(--accent);border-radius:14px;background:#e6f3ea;color:var(--accent);font-weight:700;cursor:pointer">保存</button>
+      </div>
+      <p id="paydayInfo"></p>
+    </div>
+    <div class="setrow">
       <button class="setbtn" id="exportBtn">バックアップを書き出す</button>
       <p>普段は不要です。保存先が使えなくなった時や、別のGoogleアカウントへ移す時の保険として、暗号化ファイルで書き出せます。</p>
     </div>
@@ -183,7 +192,7 @@ nav button.on{background:#e6f3ea;color:var(--accent);font-weight:700}
       <button class="setbtn" id="wipeBtn" style="color:#f59a9a">データを全部消す</button>
       <p id="storageInfo"></p>
     </div>
-    <div class="setrow"><p>今月いくら v3.2<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
+    <div class="setrow"><p>今月いくら v3.3<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
   </main>
 </div>
 
@@ -282,7 +291,7 @@ const ICONS = {
 const iconSvg = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICONS[k] || ICONS.card}</svg>`;
 const COLORS = ["#f2b28c","#c9c4d6","#f5d76e","#f2a7c3","#8fe3b0","#9fd0f5","#c3a6f5","#f59a9a"];
 
-let items = [], history = [];
+let items = [], history = [], settings = {};
 let session = null;          // {id, auth, phone, encKey}
 let serverUpdatedAt = 0, saveTimer = null, dirty = false;
 let tab = "all", calCursor = new Date(), calSel = null;
@@ -291,12 +300,32 @@ const today0 = () => { const d = new Date(); d.setHours(0,0,0,0); return d; };
 const ymOf = d => d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0");
 const clampDay = (y, m, day) => Math.min(day, new Date(y, m+1, 0).getDate());
 const dueDate = (item, base) => new Date(base.getFullYear(), base.getMonth(), clampDay(base.getFullYear(), base.getMonth(), item.day || 1));
-const paidThisMonth = item => (item.paidMonths || []).includes(ymOf(new Date()));
-const skippedThisMonth = item => (item.skippedMonths || []).includes(ymOf(new Date()));
+function clampDayOf(y, m, d){ return Math.min(d, new Date(y, m + 1, 0).getDate()); }
+function cycleStartOf(date){
+  const pd = settings.payday;
+  if (!pd) return new Date(date.getFullYear(), date.getMonth(), 1);
+  let start = new Date(date.getFullYear(), date.getMonth(), clampDayOf(date.getFullYear(), date.getMonth(), pd));
+  if (date < start) start = new Date(date.getFullYear(), date.getMonth() - 1, clampDayOf(date.getFullYear(), date.getMonth() - 1, pd));
+  return start;
+}
+function nextCycleStartOf(date){
+  const cs = cycleStartOf(date), pd = settings.payday;
+  if (!pd) return new Date(cs.getFullYear(), cs.getMonth() + 1, 1);
+  return new Date(cs.getFullYear(), cs.getMonth() + 1, clampDayOf(cs.getFullYear(), cs.getMonth() + 1, pd));
+}
+function cycleKey(){ const cs = cycleStartOf(new Date()); return `${cs.getFullYear()}-${String(cs.getMonth()+1).padStart(2,"0")}-${String(cs.getDate()).padStart(2,"0")}`; }
+function dueInCycle(item, cs){
+  let d = new Date(cs.getFullYear(), cs.getMonth(), clampDayOf(cs.getFullYear(), cs.getMonth(), item.day || 1));
+  if (d < cs) d = new Date(cs.getFullYear(), cs.getMonth() + 1, clampDayOf(cs.getFullYear(), cs.getMonth() + 1, item.day || 1));
+  return d;
+}
+function dueYm(item){ return ymOf(dueInCycle(item, cycleStartOf(new Date()))); }
+const paidThisMonth = item => (item.paidMonths || []).includes(cycleKey()) || (item.paidMonths || []).includes(dueYm(item));
+const skippedThisMonth = item => (item.skippedMonths || []).includes(cycleKey()) || (item.skippedMonths || []).includes(dueYm(item));
 function nextDue(item){
-  const now = new Date();
-  if (!paidThisMonth(item) && !skippedThisMonth(item)) return dueDate(item, now);
-  return dueDate(item, new Date(now.getFullYear(), now.getMonth()+1, 1));
+  const cs = cycleStartOf(new Date());
+  if (!paidThisMonth(item) && !skippedThisMonth(item)) return dueInCycle(item, cs);
+  return dueInCycle(item, nextCycleStartOf(new Date()));
 }
 function toast(msg){
   const t = $("toast"); t.textContent = msg; t.classList.add("show");
@@ -368,7 +397,7 @@ async function loadCache(){
     const c = JSON.parse(localStorage.getItem("ti_cache") || "null");
     if (!c) return false;
     const data = await decryptJSON(session.encKey, c.blob);
-    items = data.items || []; history = data.history || []; serverUpdatedAt = c.updatedAt || 0;
+    items = data.items || []; history = data.history || []; settings = data.settings || {}; serverUpdatedAt = c.updatedAt || 0;
     return true;
   } catch(e){ return false; }
 }
@@ -376,7 +405,7 @@ async function pull(){
   const { status, body } = await api("/v1/get", {id:session.id, auth:session.auth});
   if (status === 200 && body.found){
     const data = await decryptJSON(session.encKey, body.blob);
-    items = data.items || []; history = data.history || []; serverUpdatedAt = body.updatedAt || 0;
+    items = data.items || []; history = data.history || []; settings = data.settings || {}; serverUpdatedAt = body.updatedAt || 0;
     cacheLocal(body.blob, serverUpdatedAt);
     return true;
   }
@@ -391,7 +420,7 @@ function queueSave(){
 async function push(){
   if (!session) return;
   try {
-    const blob = await encryptJSON(session.encKey, {items, history});
+    const blob = await encryptJSON(session.encKey, {items, history, settings});
     const { status, body } = await api("/v1/put", {id:session.id, auth:session.auth, blob, baseUpdatedAt:serverUpdatedAt});
     if (status === 200){
       serverUpdatedAt = body.updatedAt; dirty = false; cacheLocal(blob, serverUpdatedAt);
@@ -402,7 +431,7 @@ async function push(){
       toast("保存できませんでした。電波の良い所で開き直して");
     }
   } catch(e){
-    const blob = await encryptJSON(session.encKey, {items, history}).catch(() => null);
+    const blob = await encryptJSON(session.encKey, {items, history, settings}).catch(() => null);
     if (blob) cacheLocal(blob, serverUpdatedAt);
     toast("オフラインのため端末内に保存しました");
   }
@@ -450,7 +479,7 @@ async function doLogin(){
     session = await deriveSession(pendingGoogle.id, pass, pendingGoogle.email);
     if (!pendingGoogle.exists){
       items = []; history = [];
-      const blob = await encryptJSON(session.encKey, {items, history});
+      const blob = await encryptJSON(session.encKey, {items, history, settings});
       const r = await api("/v2/register", {credential: pendingGoogle.credential, auth: session.auth, blob});
       if (r.status === 409){ err.textContent = "登録済みです。もう一度Googleでログインしてください"; session = null; $("loginBtn").disabled = false; return; }
       if (r.status !== 200) throw new Error("register " + r.status);
@@ -487,15 +516,15 @@ function activeItems(){ return items.filter(i => i.status === "active"); }
 function curYm(){ return ymOf(new Date()); }
 function predict(i){
   const rec = i.records || {};
-  const past = Object.keys(rec).filter(m => m < curYm()).sort().slice(-6);
+  const past = Object.keys(rec).filter(m => m < dueYm(i)).sort().slice(-6);
   if (!past.length) return null;
   return { amt: Math.round(past.reduce((s,m) => s + (+rec[m] || 0), 0) / past.length), months: past.length };
 }
-function hasActual(i){ return i.type !== "variable" || (i.records && i.records[curYm()] != null); }
+function hasActual(i){ return i.type !== "variable" || (i.records && i.records[dueYm(i)] != null); }
 function effAmount(i){
   if (i.type !== "variable") return +i.amount || 0;
   const rec = i.records || {};
-  if (rec[curYm()] != null) return +rec[curYm()] || 0;
+  if (rec[dueYm(i)] != null) return +rec[dueYm(i)] || 0;
   const p = predict(i);
   return p ? p.amt : 0;
 }
@@ -513,7 +542,12 @@ function renderSummary(){
   const paid = act.filter(paidThisMonth).reduce((s,i) => s + effAmount(i), 0);
   const remain = total - paid;
   const now = new Date();
-  $("sumLabel").textContent = `今月（${now.getMonth()+1}月）あといくら`;
+  if (settings.payday){
+    const np = nextCycleStartOf(now);
+    $("sumLabel").textContent = `給料日（${np.getMonth()+1}月${np.getDate()}日）まであといくら`;
+  } else {
+    $("sumLabel").textContent = `今月（${now.getMonth()+1}月）あといくら`;
+  }
   $("sumRemain").textContent = yen(remain);
   const hasPred = act.some(i => i.type === "variable" && !hasActual(i) && predict(i));
   $("sumSub").innerHTML = act.length
@@ -632,9 +666,9 @@ $("repayToggle").addEventListener("click", e => {
 /* ---------- pay / undo ---------- */
 function payItem(id){
   const i = items.find(x => x.id === id); if (!i) return;
-  const ym = ymOf(new Date());
+  const ym = cycleKey();
   i.paidMonths = i.paidMonths || [];
-  if (i.paidMonths.includes(ym)) return;
+  if (paidThisMonth(i)) return;
   i.paidMonths.push(ym);
   if (i.type === "repay" && i.balance != null && i.balance !== "")
     i.balance = Math.max(0, (+i.balance || 0) - (+i.amount || 0));
@@ -646,8 +680,8 @@ function payItem(id){
 }
 function undoPay(id){
   const i = items.find(x => x.id === id); if (!i) return;
-  const ym = ymOf(new Date());
-  i.paidMonths = (i.paidMonths || []).filter(m => m !== ym);
+  const ym = cycleKey();
+  i.paidMonths = (i.paidMonths || []).filter(m => m !== ym && m !== dueYm(i));
   if (i.type === "repay" && i.balance != null && i.balance !== "")
     i.balance = (+i.balance || 0) + (+i.amount || 0);
   history = history.filter(h => !(h.itemId === id && h.ym === ym));
@@ -657,15 +691,15 @@ function undoPay(id){
 function skipItem(id){
   const i = items.find(x => x.id === id); if (!i) return;
   i.skippedMonths = i.skippedMonths || [];
-  const ym = ymOf(new Date());
+  const ym = cycleKey();
   if (!i.skippedMonths.includes(ym)) i.skippedMonths.push(ym);
   queueSave(); render();
   toast(`${i.name} は今月スキップ（合計に入りません）`);
 }
 function unskipItem(id){
   const i = items.find(x => x.id === id); if (!i) return;
-  const ym = ymOf(new Date());
-  i.skippedMonths = (i.skippedMonths || []).filter(m => m !== ym);
+  const ym = cycleKey();
+  i.skippedMonths = (i.skippedMonths || []).filter(m => m !== ym && m !== dueYm(i));
   queueSave(); render();
   toast("スキップを戻しました");
 }
@@ -744,7 +778,7 @@ $("varRecList").addEventListener("click", e => {
 $("varRecAdd").addEventListener("click", () => {
   const m = $("varRecMonth").value, a = +$("varRecAmt").value;
   if (!m || !(a >= 0) || $("varRecAmt").value === ""){ toast("月と金額を入れてください"); return; }
-  if (m >= curYm()){ toast("過去の月を選んでください。今月分は上の金額欄へ"); return; }
+  if (m > curYm()){ toast("未来の月は入れられません"); return; }
   formRecords[m] = a; $("varRecAmt").value = ""; renderVarRecords();
 });
 function openSheet(id){
@@ -758,7 +792,7 @@ function openSheet(id){
   const lm = new Date(); lm.setDate(1); lm.setMonth(lm.getMonth() - 1);
   $("varRecMonth").value = ymOf(lm);
   $("fName").value = i ? i.name : "";
-  $("fAmount").value = i ? (i.type === "variable" ? (formRecords[curYm()] ?? "") : i.amount) : "";
+  $("fAmount").value = i ? (i.type === "variable" ? (formRecords[dueYm(i)] ?? "") : i.amount) : "";
   $("fDay").value = i ? i.day : "";
   $("fBalance").value = i && i.balance != null ? i.balance : "";
   $("fRate").value = i && i.rate != null ? i.rate : "";
@@ -779,8 +813,9 @@ $("saveBtn").addEventListener("click", () => {
   if (!name){ toast("名前を入れてください"); return; }
   if (formType !== "variable" && !amount){ toast("金額を入れてください"); return; }
   if (formType === "variable"){
-    if ($("fAmount").value === "") delete formRecords[curYm()];
-    else formRecords[curYm()] = amount;
+    const key = editingId ? dueYm(items.find(x => x.id === editingId)) : curYm();
+    if ($("fAmount").value === "") delete formRecords[key];
+    else formRecords[key] = amount;
   }
   const data = { type: formType, name, amount, day,
     balance: formType === "repay" && $("fBalance").value !== "" ? +$("fBalance").value : null,
@@ -851,10 +886,26 @@ $("navSet").addEventListener("click", () => { renderSettings(); show("set"); });
 /* ---------- settings ---------- */
 function renderSettings(){
   if (!session) return;
+  if (document.activeElement !== $("paydayInput"))
+    $("paydayInput").value = settings.payday || "";
+  $("paydayInfo").textContent = settings.payday
+    ? `毎月${settings.payday}日が給料日として設定されています。`
+    : "未設定です。月の1日が境目になっています。";
   $("accountInfo").textContent = `ログイン中：${session.label || "Googleアカウント"}（暗号化してクラウド保存中）`;
   const bytes = (localStorage.getItem("ti_cache") || "").length;
   $("storageInfo").textContent = `端末内のキャッシュ約${Math.max(1, Math.round(bytes/1024))}KB。消すとクラウド側のデータも消えます。`;
 }
+$("paydaySave").addEventListener("click", () => {
+  const v = $("paydayInput").value.trim();
+  if (v === ""){ settings.payday = null; }
+  else {
+    const d = +v;
+    if (!(d >= 1 && d <= 31)){ toast("1から31の数字を入れてください"); return; }
+    settings.payday = d;
+  }
+  queueSave(); render();
+  toast(settings.payday ? `給料日を毎月${settings.payday}日にしました` : "給料日の設定を消しました");
+});
 $("logoutBtn").addEventListener("click", () => {
   if (!confirm("ログアウトしますか？データはクラウドに残ります。")) return;
   localStorage.removeItem("ti_session"); localStorage.removeItem("ti_cache");
@@ -877,7 +928,7 @@ $("exportBtn").addEventListener("click", async () => {
   if (!pw || pw.length < 8){ if (pw !== null) toast("8文字以上にしてください"); return; }
   if (prompt("もう一度同じパスワードを入れてください") !== pw){ toast("パスワードが一致しません"); return; }
   const salt = b64(crypto.getRandomValues(new Uint8Array(16)));
-  const blob = await encryptJSON(await fileKey(pw, salt), {items, history});
+  const blob = await encryptJSON(await fileKey(pw, salt), {items, history, settings});
   const file = new Blob([JSON.stringify({app:"tsuki-ikura", enc:1, salt, blob})], {type:"application/json"});
   const a = document.createElement("a");
   a.href = URL.createObjectURL(file);
@@ -898,7 +949,7 @@ $("importFile").addEventListener("change", async e => {
       data = await decryptJSON(await fileKey(pw, j.salt), j.blob);
     } else data = j;
     if (!confirm("今のデータを読み込んだ内容と入れ替えますか？")) return;
-    items = data.items || []; history = data.history || [];
+    items = data.items || []; history = data.history || []; settings = data.settings || {};
     queueSave(); render(); show("home");
     toast("読み込みました");
   } catch(err){ toast("読み込めませんでした。パスワードを確認して"); }
