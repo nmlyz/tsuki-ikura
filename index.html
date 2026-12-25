@@ -121,7 +121,7 @@ main,.view{overflow-x:hidden;max-width:100vw;box-sizing:border-box}
 <body>
 <div class="wrap">
   <header>
-    <h1>今月いくら</h1><span class="ver">v7.3</span>
+    <h1>今月いくら</h1><span class="ver">v7.4</span>
     <div class="hbtns">
       <button class="circle" id="bellBtn" aria-label="通知" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span id="bellBadge" style="display:none;position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:999px;background:#d64545;color:#fff;font-size:12px;font-weight:700;line-height:20px;text-align:center;padding:0 5px"></span></button>
       <button class="circle" id="addBtn" aria-label="追加">+</button>
@@ -225,6 +225,11 @@ main,.view{overflow-x:hidden;max-width:100vw;box-sizing:border-box}
       </select>
     </div>
     <div class="setrow">
+      <b>借入先名の伏字</b>
+      <p>ONにすると返済の名前は先頭2文字だけ見えて、残りは＊になります。名前の横の目のマークを押すとその項目だけ見えます。</p>
+      <button class="setbtn" id="maskToggle" style="margin-top:10px;border:1px solid var(--accent);border-radius:14px;background:#e6f3ea;color:var(--accent);font-weight:700;cursor:pointer">状態：伏字OFF</button>
+    </div>
+    <div class="setrow">
       <button class="setbtn" id="exportBtn">バックアップを書き出す</button>
       <p>普段は不要です。保存先が使えなくなった時や、別のGoogleアカウントへ移す時の保険として、暗号化ファイルで書き出せます。</p>
     </div>
@@ -241,7 +246,7 @@ main,.view{overflow-x:hidden;max-width:100vw;box-sizing:border-box}
       <button class="setbtn" id="wipeBtn" style="color:#f59a9a">データを全部消す</button>
       <p id="storageInfo"></p>
     </div>
-    <div class="setrow"><p>今月いくら v7.3<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
+    <div class="setrow"><p>今月いくら v7.4<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
   </main>
 </div>
 
@@ -689,7 +694,7 @@ function renderSummary(){
   if (!best){ $("nextWhen").textContent = "—"; $("nextName").textContent = ""; $("nextAmt").textContent = ""; return; }
   const diff = Math.round((best.d - today0()) / 86400000);
   $("nextWhen").textContent = diff < 0 ? `${-diff}日過ぎ` : diff === 0 ? "今日" : diff === 1 ? "明日" : `${best.d.getMonth()+1}月${best.d.getDate()}日`;
-  $("nextName").textContent = best.i.name;
+  $("nextName").textContent = dispName(best.i);
   $("nextAmt").textContent = yen(effAmount(best.i)) + (best.i.type === "variable" && !hasActual(best.i) ? "（予測）" : "");
 }
 function cardHTML(i){
@@ -720,7 +725,7 @@ function cardHTML(i){
   return `<div class="card ${paid || skipped ? "paid" : ""}" data-edit="${i.id}" >
     <div class="icon" style="background:${i.color || "#c9c4d6"}">${iconSvg(i.icon)}</div>
     <div class="cmain">
-      <div class="cname">${esc(i.name)}</div>
+      <div class="cname" style="display:flex;align-items:center;gap:6px"><span style="overflow:hidden;text-overflow:ellipsis">${esc(dispName(i))}</span>${i.type === "repay" && maskOn() ? `<button data-eye="${i.id}" aria-label="名前を表示" style="flex:0 0 auto;border:none;background:transparent;color:var(--muted);cursor:pointer;padding:2px;line-height:0"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></button>` : ""}</div>
       <div class="cmeta"><span class="chip"><i style="background:${i.color || "#c9c4d6"}"></i>${esc(i.cat || (i.type === "repay" ? "リボ払い" : i.type === "variable" ? "変動費" : i.type === "once" ? "一時的" : "固定費"))}</span><span style="color:${dateColor};font-weight:700">${dateTxt}</span></div>
       ${bal}
     </div>
@@ -784,7 +789,7 @@ function renderList(){
         <div class="cmain">
           <div class="cname">返済フォルダ</div>
           <div class="cmeta"><span>${sec.length}件・残高合計 ${yen(balSum)}</span></div>
-          ${nearCount ? `<div style="color:#d64545;font-weight:700;font-size:13px;margin-top:4px">支払期日が近いものが${nearCount}件あります<br>直近：${esc(nearFirst.name)} ${displayDue(nearFirst).getMonth()+1}月${displayDue(nearFirst).getDate()}日 ${yen(effAmount(nearFirst))}</div>` : ""}
+          ${nearCount ? `<div style="color:#d64545;font-weight:700;font-size:13px;margin-top:4px">支払期日が近いものが${nearCount}件あります<br>直近：${esc(dispName(nearFirst))} ${displayDue(nearFirst).getMonth()+1}月${displayDue(nearFirst).getDate()}日 ${yen(effAmount(nearFirst))}</div>` : ""}
         </div>
         <div class="cright">
           <div class="camt">${yen(sum)}</div>
@@ -875,6 +880,8 @@ function unskipItem(id){
   toast("スキップを戻しました");
 }
 $("list").addEventListener("click", e => {
+  const eye = e.target.closest("[data-eye]");
+  if (eye){ e.stopPropagation(); revealedIds.has(eye.dataset.eye) ? revealedIds.delete(eye.dataset.eye) : revealedIds.add(eye.dataset.eye); renderList(); return; }
   const pay = e.target.closest("[data-pay]"), undo = e.target.closest("[data-undo]"), edit = e.target.closest("[data-edit]"), enter = e.target.closest("[data-enter]"), skip = e.target.closest("[data-skip]"), unskip = e.target.closest("[data-unskip]"), folder = e.target.closest("[data-folder]");
   if (folder){ repayOpen = !repayOpen; renderList(); return; }
   if (skip){ e.stopPropagation(); skipItem(skip.dataset.skip); return; }
@@ -885,6 +892,8 @@ $("list").addEventListener("click", e => {
   if (edit) openSheet(edit.dataset.edit);
 });
 $("calList").addEventListener("click", e => {
+  const eye = e.target.closest("[data-eye]");
+  if (eye){ e.stopPropagation(); revealedIds.has(eye.dataset.eye) ? revealedIds.delete(eye.dataset.eye) : revealedIds.add(eye.dataset.eye); renderCal(); return; }
   const pay = e.target.closest("[data-pay]"), undo = e.target.closest("[data-undo]"), edit = e.target.closest("[data-edit]"), enter = e.target.closest("[data-enter]"), skip = e.target.closest("[data-skip]"), unskip = e.target.closest("[data-unskip]");
   if (skip){ skipItem(skip.dataset.skip); return; }
   if (unskip){ unskipItem(unskip.dataset.unskip); return; }
@@ -1075,6 +1084,7 @@ function renderSettings(){
   $("alertSel").value = String(alertDays());
   $("redSel").value = String(redDays());
   $("earlySel").value = String(earlyDays());
+  $("maskToggle").textContent = maskOn() ? "状態：伏字ON" : "状態：伏字OFF";
   $("notifyToggle").textContent = notifyOn() ? "状態：通知ON" : "状態：通知OFF";
   $("notifyToggle").style.opacity = notifyOn() ? "1" : ".55";
   $("alertInfo").textContent = !("Notification" in window)
@@ -1170,6 +1180,13 @@ $("importFile").addEventListener("change", async e => {
 })();
 
 /* ---------- alerts ---------- */
+const revealedIds = new Set();
+function maskOn(){ return !!settings.maskRepay; }
+function dispName(i){
+  if (i.type !== "repay" || !maskOn() || revealedIds.has(i.id)) return i.name;
+  const n = [...i.name];
+  return n.slice(0,2).join("") + "＊".repeat(Math.max(0, n.length - 2));
+}
 function earlyDays(){ return settings.earlyDays || 0; }
 function displayDue(i){ const d = nextDue(i); return new Date(d.getFullYear(), d.getMonth(), d.getDate() - earlyDays()); }
 function redDays(){ return settings.redDays === undefined ? 5 : settings.redDays; }
@@ -1260,6 +1277,12 @@ $("earlySel").addEventListener("change", () => {
   settings.earlyDays = +$("earlySel").value;
   queueSave(); render();
   toast(settings.earlyDays ? `支払日を${settings.earlyDays}日早く表示します` : "支払日をそのまま表示します");
+});
+$("maskToggle").addEventListener("click", () => {
+  settings.maskRepay = !maskOn();
+  revealedIds.clear();
+  queueSave(); render();
+  toast(settings.maskRepay ? "借入先名を伏字にしました" : "借入先名を表示します");
 });
 $("alertPerm").addEventListener("click", async () => {
   if (!("Notification" in window)){ toast("このブラウザは通知に対応していません。ホーム画面に追加してから試してください"); return; }
