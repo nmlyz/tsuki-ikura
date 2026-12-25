@@ -118,7 +118,7 @@ input[type="date"],input[type="month"]{-webkit-appearance:none;appearance:none;m
 <body>
 <div class="wrap">
   <header>
-    <h1>今月いくら</h1><span class="ver">v5.5</span>
+    <h1>今月いくら</h1><span class="ver">v5.6</span>
     <div class="hbtns">
       <button class="circle" id="bellBtn" aria-label="通知" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span id="bellBadge" style="display:none;position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:999px;background:#d64545;color:#fff;font-size:12px;font-weight:700;line-height:20px;text-align:center;padding:0 5px"></span></button>
       <button class="circle" id="addBtn" aria-label="追加">+</button>
@@ -193,6 +193,7 @@ input[type="date"],input[type="month"]{-webkit-appearance:none;appearance:none;m
           <option value="3">3日前から</option>
           <option value="7">7日前から</option>
         </select>
+        <button class="setbtn" id="notifyToggle" style="flex:0 0 auto;width:auto;padding:0 18px;border:1px solid var(--accent);border-radius:14px;background:#e6f3ea;color:var(--accent);font-weight:700;cursor:pointer">状態：通知ON</button>
         <button class="setbtn" id="alertPerm" style="flex:0 0 auto;width:auto;padding:0 18px;border:1px solid var(--accent);border-radius:14px;background:#e6f3ea;color:var(--accent);font-weight:700;cursor:pointer">通知を許可</button>
       </div>
       <p id="alertInfo"></p>
@@ -225,7 +226,7 @@ input[type="date"],input[type="month"]{-webkit-appearance:none;appearance:none;m
       <button class="setbtn" id="wipeBtn" style="color:#f59a9a">データを全部消す</button>
       <p id="storageInfo"></p>
     </div>
-    <div class="setrow"><p>今月いくら v5.5<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
+    <div class="setrow"><p>今月いくら v5.6<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
   </main>
 </div>
 
@@ -1017,6 +1018,8 @@ function renderSettings(){
     $("paydayInput").value = paydayOf() || "";
   $("alertSel").value = String(alertDays());
   $("redSel").value = String(redDays());
+  $("notifyToggle").textContent = notifyOn() ? "状態：通知ON" : "状態：通知OFF";
+  $("notifyToggle").style.opacity = notifyOn() ? "1" : ".55";
   $("alertInfo").textContent = !("Notification" in window)
     ? "通知を使うには、ホーム画面に追加してから開いてください。"
     : Notification.permission === "granted" ? "通知は許可されています。"
@@ -1110,6 +1113,7 @@ $("importFile").addEventListener("change", async e => {
 
 /* ---------- alerts ---------- */
 function redDays(){ return settings.redDays === undefined ? 5 : settings.redDays; }
+function notifyOn(){ return settings.notifyOn !== false; }
 function alertDays(){ return settings.alertDays === undefined ? 1 : settings.alertDays; }
 function dueSoon(){
   const saved = viewOffset; viewOffset = 0;
@@ -1127,14 +1131,14 @@ function dueSoonReal(){
     .sort((a,b) => a.d - b.d);
 }
 function renderBell(){
-  const n = dueSoon().length, badge = $("bellBadge");
+  const n = notifyOn() ? dueSoon().length : 0, badge = $("bellBadge");
   badge.style.display = n ? "block" : "none";
   badge.textContent = n;
 }
 async function notifyDue(){
   renderBell();
   const list = dueSoon();
-  if (!list.length || !("Notification" in window) || Notification.permission !== "granted") return;
+  if (!notifyOn() || !list.length || !("Notification" in window) || Notification.permission !== "granted") return;
   const key = "ti_alerted_" + list.map(x => x.i.id + x.d.toDateString()).join(",");
   if (localStorage.getItem(key)) return;
   localStorage.setItem(key, "1");
@@ -1148,7 +1152,7 @@ async function notifyDue(){
 $("bellBtn").addEventListener("click", () => {
   const list = dueSoon();
   const days = alertDays();
-  let html = "";
+  let html = `<p style="color:var(--muted);font-size:13px;margin:0 0 8px">状態：通知${notifyOn() ? "ON" : "OFF"}（設定で切り替えられます）</p>`;
   if (days < 0) html = `<p style="color:var(--muted);font-size:14px;line-height:1.8;margin:8px 0">アラートはオフです。設定の「支払いアラート」で変えられます。</p>`;
   else if (!list.length) html = `<p style="color:var(--muted);font-size:14px;line-height:1.8;margin:8px 0">${days}日以内に来る支払いはありません。</p>`;
   else html = list.map(x => {
@@ -1185,6 +1189,12 @@ $("redSel").addEventListener("change", () => {
   settings.redDays = +$("redSel").value;
   queueSave(); render();
   toast(`支払日の${settings.redDays}日前から赤文字にします`);
+});
+$("notifyToggle").addEventListener("click", () => {
+  settings.notifyOn = !notifyOn();
+  queueSave(); render();
+  toast(settings.notifyOn ? "通知をONにしました" : "通知をOFFにしました");
+  if (settings.notifyOn) notifyDue();
 });
 $("alertPerm").addEventListener("click", async () => {
   if (!("Notification" in window)){ toast("このブラウザは通知に対応していません。ホーム画面に追加してから試してください"); return; }
