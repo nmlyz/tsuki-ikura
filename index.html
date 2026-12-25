@@ -118,7 +118,7 @@ input[type="date"],input[type="month"]{-webkit-appearance:none;appearance:none;m
 <body>
 <div class="wrap">
   <header>
-    <h1>今月いくら</h1><span class="ver">v5.4</span>
+    <h1>今月いくら</h1><span class="ver">v5.5</span>
     <div class="hbtns">
       <button class="circle" id="bellBtn" aria-label="通知" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span id="bellBadge" style="display:none;position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:999px;background:#d64545;color:#fff;font-size:12px;font-weight:700;line-height:20px;text-align:center;padding:0 5px"></span></button>
       <button class="circle" id="addBtn" aria-label="追加">+</button>
@@ -129,9 +129,12 @@ input[type="date"],input[type="month"]{-webkit-appearance:none;appearance:none;m
 
   <main id="viewHome">
     <div class="summary">
-      <div class="sumcard">
-        
-        <div class="sumlabel" id="sumLabel">今月あといくら</div>
+      <div class="sumcard" style="position:relative">
+        <div style="position:absolute;top:14px;right:14px;display:flex;gap:8px">
+          <button id="cyclePrev" aria-label="前の期間" style="width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;font-size:20px;cursor:pointer;line-height:1">‹</button>
+          <button id="cycleNext" aria-label="次の期間" style="width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;font-size:20px;cursor:pointer;line-height:1">›</button>
+        </div>
+        <div class="sumlabel" id="sumLabel" style="padding-right:96px">今月あといくら</div>
         <div class="sumtotal" id="sumRemain">¥0</div>
         <div class="bar" id="sumBar"></div>
         <div class="sumsub" id="sumSub"></div>
@@ -140,7 +143,7 @@ input[type="date"],input[type="month"]{-webkit-appearance:none;appearance:none;m
           <button data-repay="out" style="border:none;border-radius:999px;padding:6px 14px;font-size:12px;cursor:pointer;background:transparent;color:#cfe5d6">返済抜き</button>
         </div>
       </div>
-      <div class="nextcard">
+      <div class="nextcard" id="nextCard">
         <div class="sumlabel" style="color:var(--muted)">次の支払い</div>
         <div class="nextwhen" id="nextWhen">—</div>
         <div class="nextname" id="nextName"></div>
@@ -222,7 +225,7 @@ input[type="date"],input[type="month"]{-webkit-appearance:none;appearance:none;m
       <button class="setbtn" id="wipeBtn" style="color:#f59a9a">データを全部消す</button>
       <p id="storageInfo"></p>
     </div>
-    <div class="setrow"><p>今月いくら v5.4<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
+    <div class="setrow"><p>今月いくら v5.5<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
   </main>
 </div>
 
@@ -355,13 +358,24 @@ function nextCycleStartOf(date){
   if (!pd) return new Date(cs.getFullYear(), cs.getMonth() + 1, 1);
   return new Date(cs.getFullYear(), cs.getMonth() + 1, clampDayOf(cs.getFullYear(), cs.getMonth() + 1, pd));
 }
-function cycleKey(){ const cs = cycleStartOf(new Date()); return `${cs.getFullYear()}-${String(cs.getMonth()+1).padStart(2,"0")}-${String(cs.getDate()).padStart(2,"0")}`; }
+let viewOffset = 0;
+function viewCycleStart(){
+  const cs = cycleStartOf(new Date()), pd = paydayOf();
+  const y = cs.getFullYear(), m = cs.getMonth() + viewOffset;
+  return pd ? new Date(y, m, clampDayOf(y, m, pd)) : new Date(y, m, 1);
+}
+function viewCycleEnd(){
+  const cs = viewCycleStart(), pd = paydayOf();
+  return pd ? new Date(cs.getFullYear(), cs.getMonth() + 1, clampDayOf(cs.getFullYear(), cs.getMonth() + 1, pd))
+            : new Date(cs.getFullYear(), cs.getMonth() + 1, 1);
+}
+function cycleKey(){ const cs = viewCycleStart(); return `${cs.getFullYear()}-${String(cs.getMonth()+1).padStart(2,"0")}-${String(cs.getDate()).padStart(2,"0")}`; }
 function dueInCycle(item, cs){
   let d = new Date(cs.getFullYear(), cs.getMonth(), clampDayOf(cs.getFullYear(), cs.getMonth(), item.day || 1));
   if (d < cs) d = new Date(cs.getFullYear(), cs.getMonth() + 1, clampDayOf(cs.getFullYear(), cs.getMonth() + 1, item.day || 1));
   return d;
 }
-function dueYm(item){ return ymOf(dueInCycle(item, cycleStartOf(new Date()))); }
+function dueYm(item){ return item.type === "once" ? ymOf(onceDate(item)) : ymOf(dueInCycle(item, viewCycleStart())); }
 function cycleKeyOf(date){ const cs = cycleStartOf(date); return `${cs.getFullYear()}-${String(cs.getMonth()+1).padStart(2,"0")}-${String(cs.getDate()).padStart(2,"0")}`; }
 const paidForDate = (item, date) => (item.paidMonths || []).includes(cycleKeyOf(date)) || (item.paidMonths || []).includes(ymOf(date));
 const skippedForDate = (item, date) => (item.skippedMonths || []).includes(cycleKeyOf(date)) || (item.skippedMonths || []).includes(ymOf(date));
@@ -375,13 +389,14 @@ const skippedThisMonth = item => item.type === "once"
 function inCurrentCycle(item){
   if (item.type !== "once") return true;
   const d = onceDate(item);
-  if (d >= nextCycleStartOf(new Date())) return false;
-  if ((paidThisMonth(item) || skippedThisMonth(item)) && d < cycleStartOf(new Date())) return false;
+  if (d >= viewCycleEnd()) return false;
+  if (d < viewCycleStart()) return viewOffset === 0 && !paidThisMonth(item) && !skippedThisMonth(item);
   return true;
 }
 function nextDue(item){
   if (item.type === "once") return onceDate(item);
-  const cs = cycleStartOf(new Date());
+  const cs = viewCycleStart();
+  if (viewOffset !== 0) return dueInCycle(item, cs);
   if (!paidThisMonth(item) && !skippedThisMonth(item)) return dueInCycle(item, cs);
   return dueInCycle(item, nextCycleStartOf(new Date()));
 }
@@ -602,17 +617,38 @@ function renderSummary(){
   const paid = act.filter(paidThisMonth).reduce((s,i) => s + effAmount(i), 0);
   const remain = total - paid;
   const now = new Date();
-  if (paydayOf()){
+  const vs = viewCycleStart(), ve = viewCycleEnd();
+  const hasPastData = history.length > 0 || items.some(i => (i.paidMonths || []).some(m => m < cycleKeyOf(now)));
+  $("cyclePrev").style.display = (items.length && (hasPastData || viewOffset > 0)) ? "" : "none";
+  $("cycleNext").style.display = items.length && viewOffset < 3 ? "" : "none";
+  $("nextCard").style.display = viewOffset === 0 ? "" : "none";
+  const hasPred = act.some(i => i.type === "variable" && !hasActual(i) && predict(i));
+  if (viewOffset > 0){
+    $("sumLabel").textContent = `推定・給料日（${ve.getMonth()+1}月${ve.getDate()}日）までに支払う金額`;
+    $("sumRemain").textContent = yen(total);
+    $("sumSub").innerHTML = act.length
+      ? `合計 <b>${yen(total)}</b>・${act.length}件${hasPred ? "（変動費は予測）" : ""}<br>まだ支払いは始まっていません`
+      : "登録がありません";
+  } else if (viewOffset < 0){
+    const hist = history.filter(h => { const d = new Date(h.date); return d >= vs && d < ve; });
+    const histSum = hist.reduce((s,h) => s + (+h.amount || 0), 0);
+    $("sumLabel").textContent = `過去・${vs.getMonth()+1}月${vs.getDate()}日〜${ve.getMonth()+1}月${ve.getDate()}日`;
+    $("sumRemain").textContent = yen(histSum);
+    $("sumSub").innerHTML = `支払い履歴 <b>${hist.length}件</b><br>合計 <b>${yen(total)}</b>・${act.length}件中 支払済み <b>${yen(paid)}</b>`;
+  } else if (paydayOf()){
     const np = nextCycleStartOf(now);
     $("sumLabel").textContent = `次の給料日（${np.getMonth()+1}月${np.getDate()}日）までに支払う金額`;
+    $("sumRemain").textContent = yen(remain);
+    $("sumSub").innerHTML = act.length
+      ? `合計 <b>${yen(total)}</b>・${act.length}件${hasPred ? "（予測込み）" : ""}<br>支払済み <b>${yen(paid)}</b>`
+      : "まだ何も登録されていません";
   } else {
     $("sumLabel").textContent = `今月（${now.getMonth()+1}月）あといくら`;
+    $("sumRemain").textContent = yen(remain);
+    $("sumSub").innerHTML = act.length
+      ? `合計 <b>${yen(total)}</b>・${act.length}件${hasPred ? "（予測込み）" : ""}<br>支払済み <b>${yen(paid)}</b>`
+      : "まだ何も登録されていません";
   }
-  $("sumRemain").textContent = yen(remain);
-  const hasPred = act.some(i => i.type === "variable" && !hasActual(i) && predict(i));
-  $("sumSub").innerHTML = act.length
-    ? `合計 <b>${yen(total)}</b>・${act.length}件${hasPred ? "（予測込み）" : ""}<br>支払済み <b>${yen(paid)}</b>`
-    : "まだ何も登録されていません";
   $("sumBar").innerHTML = total > 0
     ? `<div style="width:${paid/total*100}%;background:#7fd6a4"></div><div style="width:${remain/total*100}%;background:rgba(255,255,255,.45)"></div>`
     : "";
@@ -650,7 +686,7 @@ function cardHTML(i){
   const diffDays = Math.round((nextDue(i) - today0()) / 86400000);
   const dateColor = (paid || skipped || i.status !== "active") ? "var(--muted)"
     : diffDays <= redDays() ? "#d64545" : diffDays <= redDays() * 2 ? "#d9a400" : "#2e9e5b";
-  const btn = i.status === "active"
+  const btn = viewOffset !== 0 ? "" : i.status === "active"
     ? (paid
       ? `<button class="paybtn done" data-undo="${i.id}">✓ 支払済み（戻す）</button>`
       : skipped
@@ -694,7 +730,7 @@ function renderList(){
   const baseSorter = sort === "day" ? (a,b) => nextDue(a) - nextDue(b)
     : sort === "name" ? (a,b) => a.name.localeCompare(b.name, "ja")
     : (a,b) => effAmount(b) - effAmount(a);
-  const isRed = i => i.status === "active" && !paidThisMonth(i) && !skippedThisMonth(i)
+  const isRed = i => viewOffset === 0 && i.status === "active" && !paidThisMonth(i) && !skippedThisMonth(i)
     && Math.round((nextDue(i) - today0()) / 86400000) <= redDays();
   const sorter = (a,b) => (isRed(b) - isRed(a)) || baseSorter(a,b);
   if (!items.length){
@@ -733,6 +769,8 @@ function renderList(){
   list.innerHTML = html;
 }
 function render(){ renderSummary(); renderList(); renderCal(); renderSettings(); renderBell(); }
+$("cyclePrev").addEventListener("click", () => { viewOffset--; render(); });
+$("cycleNext").addEventListener("click", () => { if (viewOffset < 3) viewOffset++; render(); });
 $("repayToggle").addEventListener("click", e => {
   const b = e.target.closest("[data-repay]"); if (!b) return;
   includeRepay = b.dataset.repay === "in";
@@ -1074,6 +1112,12 @@ $("importFile").addEventListener("change", async e => {
 function redDays(){ return settings.redDays === undefined ? 5 : settings.redDays; }
 function alertDays(){ return settings.alertDays === undefined ? 1 : settings.alertDays; }
 function dueSoon(){
+  const saved = viewOffset; viewOffset = 0;
+  const r = dueSoonReal();
+  viewOffset = saved;
+  return r;
+}
+function dueSoonReal(){
   const days = alertDays();
   if (days < 0) return [];
   const limit = new Date(today0().getTime() + days * 86400000);
