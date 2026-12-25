@@ -12,9 +12,10 @@
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--bg:#eef2ec;--card:#ffffff;--text:#1d2b21;--muted:#6b7a6e;--accent:#1e7a4c;--line:rgba(30,122,76,.35)}
-html,body{touch-action:pan-y;margin:0;padding:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif}
+html,html,body{height:100%}
+body{touch-action:pan-y;margin:0;display:flex;flex-direction:column;height:100dvh;overflow:hidden;overscroll-behavior:none;padding:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif}
 body{background:var(--bg);min-height:100dvh}
-.wrap{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 10px) 16px 120px}
+.wrap{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;width:100%;max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 10px) 18px 24px;box-sizing:border-box}
 header{position:relative;display:flex;align-items:center;justify-content:flex-start;height:56px;margin-top:18px}
 header h1{font-size:22px;margin:0;letter-spacing:.08em}
 .ver{font-size:11px;color:var(--muted);margin-left:8px}
@@ -64,7 +65,7 @@ header h1{font-size:22px;margin:0;letter-spacing:.08em}
 .empty button{margin-top:14px;background:var(--accent);color:#fff;border:none;border-radius:999px;padding:13px 28px;font-size:15px;font-weight:700;cursor:pointer}
 .hist{display:flex;justify-content:space-between;gap:10px;background:var(--card);border-radius:20px;padding:14px 16px;margin-bottom:10px}
 .hist .d{color:var(--muted);font-size:13px;margin-top:3px}
-nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:rgba(255,255,255,.94);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid #dbe5db;padding:8px 12px calc(env(safe-area-inset-bottom) + 8px);z-index:30}
+nav{flex:0 0 auto;display:flex;background:rgba(255,255,255,.94);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid #dbe5db;padding:8px 12px calc(env(safe-area-inset-bottom) + 8px);z-index:30}
 nav button{flex:1;border:none;background:transparent;color:var(--muted);border-radius:14px;padding:8px 0;font-size:12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;white-space:nowrap}
 nav button svg{width:24px;height:24px}
 nav button.on{background:#e6f3ea;color:var(--accent);font-weight:700}
@@ -112,7 +113,7 @@ nav button.on{background:#e6f3ea;color:var(--accent);font-weight:700}
 <body>
 <div class="wrap">
   <header>
-    <h1>今月いくら</h1><span class="ver">v2.4</span>
+    <h1>今月いくら</h1><span class="ver">v2.5</span>
     <div class="hbtns">
       <button class="circle" id="addBtn" aria-label="追加">+</button>
       <button class="circle" id="searchBtn" aria-label="検索"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg></button>
@@ -176,7 +177,7 @@ nav button.on{background:#e6f3ea;color:var(--accent);font-weight:700}
       <button class="setbtn" id="wipeBtn" style="color:#f59a9a">データを全部消す</button>
       <p id="storageInfo"></p>
     </div>
-    <div class="setrow"><p>今月いくら v2.4<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
+    <div class="setrow"><p>今月いくら v2.5<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
   </main>
 </div>
 
