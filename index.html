@@ -114,7 +114,7 @@ nav button.on{background:#e6f3ea;color:var(--accent);font-weight:700}
 <body>
 <div class="wrap">
   <header>
-    <h1>今月いくら</h1><span class="ver">v2.8</span>
+    <h1>今月いくら</h1><span class="ver">v2.9</span>
     <div class="hbtns">
       <button class="circle" id="addBtn" aria-label="追加">+</button>
       <button class="circle" id="searchBtn" aria-label="検索"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg></button>
@@ -130,6 +130,10 @@ nav button.on{background:#e6f3ea;color:var(--accent);font-weight:700}
         <div class="sumtotal" id="sumRemain">¥0</div>
         <div class="bar" id="sumBar"></div>
         <div class="sumsub" id="sumSub"></div>
+        <div id="repayToggle" style="display:inline-flex;gap:4px;margin-top:12px;background:rgba(255,255,255,.14);border-radius:999px;padding:3px">
+          <button data-repay="in" style="border:none;border-radius:999px;padding:6px 14px;font-size:12px;cursor:pointer;background:transparent;color:#cfe5d6">返済込み</button>
+          <button data-repay="out" style="border:none;border-radius:999px;padding:6px 14px;font-size:12px;cursor:pointer;background:transparent;color:#cfe5d6">返済抜き</button>
+        </div>
       </div>
       <div class="nextcard">
         <div class="sumlabel" style="color:var(--muted)">次の支払い</div>
@@ -178,7 +182,7 @@ nav button.on{background:#e6f3ea;color:var(--accent);font-weight:700}
       <button class="setbtn" id="wipeBtn" style="color:#f59a9a">データを全部消す</button>
       <p id="storageInfo"></p>
     </div>
-    <div class="setrow"><p>今月いくら v2.8<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
+    <div class="setrow"><p>今月いくら v2.9<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
   </main>
 </div>
 
@@ -491,8 +495,16 @@ function effAmount(i){
   const p = predict(i);
   return p ? p.amt : 0;
 }
+let includeRepay = localStorage.getItem("ti_include_repay") !== "0";
+let repayOpen = false;
 function renderSummary(){
-  const act = activeItems().filter(i => !skippedThisMonth(i));
+  const act = activeItems().filter(i => !skippedThisMonth(i) && (includeRepay || i.type !== "repay"));
+  document.querySelectorAll("#repayToggle button").forEach(b => {
+    const on = (b.dataset.repay === "in") === includeRepay;
+    b.style.background = on ? "#fff" : "transparent";
+    b.style.color = on ? "#173d28" : "#cfe5d6";
+    b.style.fontWeight = on ? "700" : "400";
+  });
   const total = act.reduce((s,i) => s + effAmount(i), 0);
   const paid = act.filter(paidThisMonth).reduce((s,i) => s + effAmount(i), 0);
   const remain = total - paid;
@@ -584,12 +596,34 @@ function renderList(){
     const sec = pool.filter(i => i.type === type).sort(sorter);
     if (!sec.length) continue;
     const sum = sec.filter(i => i.status === "active" && !skippedThisMonth(i)).reduce((s,i) => s + effAmount(i), 0);
+    if (type === "repay" && typeF !== "repay"){
+      const balSum = sec.filter(i => i.status === "active").reduce((s,i) => s + (+i.balance || 0), 0);
+      html += `<div class="card" data-folder="repay" style="align-items:center;cursor:pointer">
+        <div class="icon" style="background:#e6f3ea;color:var(--accent)"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div>
+        <div class="cmain">
+          <div class="cname">返済フォルダ</div>
+          <div class="cmeta"><span>${sec.length}件・残高合計 ${yen(balSum)}</span></div>
+        </div>
+        <div class="cright">
+          <div class="camt">${yen(sum)}</div>
+          <div class="camtlabel">今月の返済 ${repayOpen ? "▲" : "▼"}</div>
+        </div>
+      </div>`;
+      if (repayOpen) html += sec.map(cardHTML).join("");
+      continue;
+    }
     html += `<div class="sechead"><span>${label}</span><span>${sec.length}件　<b>${yen(sum)}</b></span></div>`;
     html += sec.map(cardHTML).join("");
   }
   list.innerHTML = html;
 }
 function render(){ renderSummary(); renderList(); renderCal(); renderSettings(); }
+$("repayToggle").addEventListener("click", e => {
+  const b = e.target.closest("[data-repay]"); if (!b) return;
+  includeRepay = b.dataset.repay === "in";
+  localStorage.setItem("ti_include_repay", includeRepay ? "1" : "0");
+  renderSummary();
+});
 
 /* ---------- pay / undo ---------- */
 function payItem(id){
@@ -632,7 +666,8 @@ function unskipItem(id){
   toast("スキップを戻しました");
 }
 $("list").addEventListener("click", e => {
-  const pay = e.target.closest("[data-pay]"), undo = e.target.closest("[data-undo]"), edit = e.target.closest("[data-edit]"), enter = e.target.closest("[data-enter]"), skip = e.target.closest("[data-skip]"), unskip = e.target.closest("[data-unskip]");
+  const pay = e.target.closest("[data-pay]"), undo = e.target.closest("[data-undo]"), edit = e.target.closest("[data-edit]"), enter = e.target.closest("[data-enter]"), skip = e.target.closest("[data-skip]"), unskip = e.target.closest("[data-unskip]"), folder = e.target.closest("[data-folder]");
+  if (folder){ repayOpen = !repayOpen; renderList(); return; }
   if (skip){ e.stopPropagation(); skipItem(skip.dataset.skip); return; }
   if (unskip){ e.stopPropagation(); unskipItem(unskip.dataset.unskip); return; }
   if (enter){ e.stopPropagation(); openSheet(enter.dataset.enter); setTimeout(() => $("fAmount").focus(), 350); return; }
