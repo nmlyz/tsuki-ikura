@@ -118,7 +118,7 @@ input[type="date"],input[type="month"]{-webkit-appearance:none;appearance:none;m
 <body>
 <div class="wrap">
   <header>
-    <h1>今月いくら</h1><span class="ver">v5.8</span>
+    <h1>今月いくら</h1><span class="ver">v5.9</span>
     <div class="hbtns">
       <button class="circle" id="bellBtn" aria-label="通知" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span id="bellBadge" style="display:none;position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:999px;background:#d64545;color:#fff;font-size:12px;font-weight:700;line-height:20px;text-align:center;padding:0 5px"></span></button>
       <button class="circle" id="addBtn" aria-label="追加">+</button>
@@ -226,7 +226,7 @@ input[type="date"],input[type="month"]{-webkit-appearance:none;appearance:none;m
       <button class="setbtn" id="wipeBtn" style="color:#f59a9a">データを全部消す</button>
       <p id="storageInfo"></p>
     </div>
-    <div class="setrow"><p>今月いくら v5.8<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
+    <div class="setrow"><p>今月いくら v5.9<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
   </main>
 </div>
 
@@ -280,6 +280,7 @@ input[type="date"],input[type="month"]{-webkit-appearance:none;appearance:none;m
   </div>
   <div id="varFields" style="display:none">
     <p id="varPred" style="color:var(--muted);font-size:13px;margin:0 0 10px"></p>
+    <div class="field"><label>見込み額（円・記録が無い時の予測）</label><input id="fEstimate" type="number" inputmode="numeric" min="0" placeholder="例：12000"></div>
     <div class="field"><label>過去の記録（予測のもと）</label>
       <div id="varRecList"></div>
       <div style="display:flex;gap:8px;margin-top:8px;align-items:center">
@@ -593,7 +594,8 @@ function predict(i){
   const past = Object.keys(rec).filter(m => m < dueYm(i)).sort().slice(-6);
   if (!past.length) return null;
   const big = past.filter(m => (+rec[m] || 0) >= 1000);
-  const use = big.length ? big : past;
+  if (!big.length) return null;
+  const use = big;
   return { amt: Math.round(use.reduce((s,m) => s + (+rec[m] || 0), 0) / use.length), months: use.length };
 }
 function hasActual(i){ return i.type !== "variable" || (i.records && i.records[dueYm(i)] != null); }
@@ -602,7 +604,8 @@ function effAmount(i){
   const rec = i.records || {};
   if (rec[dueYm(i)] != null) return +rec[dueYm(i)] || 0;
   const p = predict(i);
-  return p ? p.amt : 0;
+  if (p) return p.amt;
+  return +i.estimate || 0;
 }
 let includeRepay = localStorage.getItem("ti_include_repay") !== "0";
 let repayOpen = false;
@@ -930,6 +933,7 @@ function openSheet(id){
   $("fAmount").value = i ? (i.type === "variable" ? (formRecords[dueYm(i)] ?? "") : i.amount) : "";
   $("fDay").value = i ? i.day : "";
   $("fDate").value = i && i.date ? i.date : (() => { const t = new Date(); return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,"0")}-${String(t.getDate()).padStart(2,"0")}`; })();
+  $("fEstimate").value = i && i.estimate != null ? i.estimate : "";
   $("fBalance").value = i && i.balance != null ? i.balance : "";
   $("fRate").value = i && i.rate != null ? i.rate : "";
   $("fCat").value = i ? (i.cat || "") : "";
@@ -961,6 +965,7 @@ $("saveBtn").addEventListener("click", () => {
     rate: formType === "repay" && $("fRate").value !== "" ? +$("fRate").value : null,
     cat: $("fCat").value.trim(), status: $("fStatus").value,
     icon: formIcon, color: formColor, memo: $("fMemo").value.trim(),
+    estimate: formType === "variable" && $("fEstimate").value !== "" ? +$("fEstimate").value : null,
     records: formType === "variable" ? formRecords : (editingId ? (items.find(x => x.id === editingId).records || {}) : {}) };
   if (editingId){
     Object.assign(items.find(x => x.id === editingId), data);
