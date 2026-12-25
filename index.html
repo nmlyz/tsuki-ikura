@@ -84,7 +84,9 @@ nav button.on{background:#e6f3ea;color:var(--accent);font-weight:700}
 .field label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px;white-space:nowrap;overflow:hidden}
 .field input,.field select,.field textarea{width:100%;height:52px;padding:13px 14px;box-sizing:border-box;border-radius:14px;border:1px solid #cfdccf;background:#f7faf7;color:var(--text);font-size:16px;outline:none}
 .field textarea{height:auto}
-.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:end}
+.field{min-width:0}
+input[type="date"],input[type="month"]{-webkit-appearance:none;appearance:none;min-width:0;text-align:left}
 .pickrow{display:flex;gap:9px;flex-wrap:wrap}
 .pick{width:46px;height:46px;border-radius:50%;border:2px solid transparent;background:#eef2ec;color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer}
 .pick svg{width:23px;height:23px}
@@ -116,7 +118,7 @@ nav button.on{background:#e6f3ea;color:var(--accent);font-weight:700}
 <body>
 <div class="wrap">
   <header>
-    <h1>今月いくら</h1><span class="ver">v5.0</span>
+    <h1>今月いくら</h1><span class="ver">v5.1</span>
     <div class="hbtns">
       <button class="circle" id="bellBtn" aria-label="通知" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span id="bellBadge" style="display:none;position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:999px;background:#d64545;color:#fff;font-size:12px;font-weight:700;line-height:20px;text-align:center;padding:0 5px"></span></button>
       <button class="circle" id="addBtn" aria-label="追加">+</button>
@@ -209,7 +211,7 @@ nav button.on{background:#e6f3ea;color:var(--accent);font-weight:700}
       <button class="setbtn" id="wipeBtn" style="color:#f59a9a">データを全部消す</button>
       <p id="storageInfo"></p>
     </div>
-    <div class="setrow"><p>今月いくら v5.0<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
+    <div class="setrow"><p>今月いくら v5.1<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
   </main>
 </div>
 
