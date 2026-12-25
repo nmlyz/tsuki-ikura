@@ -115,7 +115,7 @@ nav button.on{background:#e6f3ea;color:var(--accent);font-weight:700}
 <body>
 <div class="wrap">
   <header>
-    <h1>今月いくら</h1><span class="ver">v3.8</span>
+    <h1>今月いくら</h1><span class="ver">v3.9</span>
     <div class="hbtns">
       <button class="circle" id="bellBtn" aria-label="通知" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span id="bellBadge" style="display:none;position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:999px;background:#d64545;color:#fff;font-size:12px;font-weight:700;line-height:20px;text-align:center;padding:0 5px"></span></button>
       <button class="circle" id="addBtn" aria-label="追加">+</button>
@@ -208,7 +208,7 @@ nav button.on{background:#e6f3ea;color:var(--accent);font-weight:700}
       <button class="setbtn" id="wipeBtn" style="color:#f59a9a">データを全部消す</button>
       <p id="storageInfo"></p>
     </div>
-    <div class="setrow"><p>今月いくら v3.8<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
+    <div class="setrow"><p>今月いくら v3.9<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
   </main>
 </div>
 
@@ -337,6 +337,9 @@ function dueInCycle(item, cs){
   return d;
 }
 function dueYm(item){ return ymOf(dueInCycle(item, cycleStartOf(new Date()))); }
+function cycleKeyOf(date){ const cs = cycleStartOf(date); return `${cs.getFullYear()}-${String(cs.getMonth()+1).padStart(2,"0")}-${String(cs.getDate()).padStart(2,"0")}`; }
+const paidForDate = (item, date) => (item.paidMonths || []).includes(cycleKeyOf(date)) || (item.paidMonths || []).includes(ymOf(date));
+const skippedForDate = (item, date) => (item.skippedMonths || []).includes(cycleKeyOf(date)) || (item.skippedMonths || []).includes(ymOf(date));
 const paidThisMonth = item => (item.paidMonths || []).includes(cycleKey()) || (item.paidMonths || []).includes(dueYm(item));
 const skippedThisMonth = item => (item.skippedMonths || []).includes(cycleKey()) || (item.skippedMonths || []).includes(dueYm(item));
 function nextDue(item){
@@ -874,17 +877,18 @@ function renderCal(){
   const t = today0();
   for (let d = 1; d <= days; d++){
     const due = activeItems().filter(i => clampDay(y, m, i.day || 1) === d);
-    const sum = due.filter(i => !skippedThisMonth(i)).reduce((s,i) => s + effAmount(i), 0);
-    const allPaid = due.length && due.every(i => (i.paidMonths || []).includes(ym));
+    const date = new Date(y, m, d);
+    const sum = due.filter(i => !skippedForDate(i, date) && !paidForDate(i, date)).reduce((s,i) => s + effAmount(i), 0);
+    const allDone = due.length && sum === 0;
     const isToday = t.getFullYear() === y && t.getMonth() === m && t.getDate() === d;
-    html += `<div class="calday ${isToday ? "today" : ""} ${calSel === d ? "sel" : ""}" data-day="${d}">${d}${sum ? `<span class="amt ${allPaid ? "done" : ""}">${allPaid ? "✓" : ""}${yen(sum)}</span>` : ""}</div>`;
+    html += `<div class="calday ${isToday ? "today" : ""} ${calSel === d ? "sel" : ""}" data-day="${d}">${d}${sum ? `<span class="amt">${yen(sum)}</span>` : allDone ? `<span class="amt done">✓</span>` : ""}</div>`;
   }
   $("calGrid").innerHTML = html;
   const sel = calSel || t.getDate();
   const dueSel = (y === t.getFullYear() && m === t.getMonth() || calSel)
     ? activeItems().filter(i => clampDay(y, m, i.day || 1) === sel) : [];
   $("calList").innerHTML = dueSel.length
-    ? `<div class="sechead"><span>${m+1}月${sel}日の支払い</span><span><b>${yen(dueSel.filter(i => !skippedThisMonth(i)).reduce((s,i) => s + effAmount(i), 0))}</b></span></div>` + dueSel.map(cardHTML).join("")
+    ? `<div class="sechead"><span>${m+1}月${sel}日の支払い</span><span><b>${yen(dueSel.filter(i => !skippedForDate(i, new Date(y, m, sel)) && !paidForDate(i, new Date(y, m, sel))).reduce((s,i) => s + effAmount(i), 0))}</b></span></div>` + dueSel.map(cardHTML).join("")
     : "";
 }
 $("calGrid").addEventListener("click", e => {
