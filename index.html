@@ -113,7 +113,7 @@ nav button.on{background:#e6f3ea;color:var(--accent);font-weight:700}
 <body>
 <div class="wrap">
   <header>
-    <h1>今月いくら</h1><span class="ver">v2.6</span>
+    <h1>今月いくら</h1><span class="ver">v2.7</span>
     <div class="hbtns">
       <button class="circle" id="addBtn" aria-label="追加">+</button>
       <button class="circle" id="searchBtn" aria-label="検索"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg></button>
@@ -177,7 +177,7 @@ nav button.on{background:#e6f3ea;color:var(--accent);font-weight:700}
       <button class="setbtn" id="wipeBtn" style="color:#f59a9a">データを全部消す</button>
       <p id="storageInfo"></p>
     </div>
-    <div class="setrow"><p>今月いくら v2.6<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
+    <div class="setrow"><p>今月いくら v2.7<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
   </main>
 </div>
 
@@ -786,8 +786,7 @@ $("navSet").addEventListener("click", () => { renderSettings(); show("set"); });
 /* ---------- settings ---------- */
 function renderSettings(){
   if (!session) return;
-  const p = session.phone;
-  $("accountInfo").textContent = `ログイン中：${p.slice(0,3)}-****-${p.slice(-4)}（暗号化してクラウド保存中）`;
+  $("accountInfo").textContent = `ログイン中：${session.label || "Googleアカウント"}（暗号化してクラウド保存中）`;
   const bytes = (localStorage.getItem("ti_cache") || "").length;
   $("storageInfo").textContent = `端末内のキャッシュ約${Math.max(1, Math.round(bytes/1024))}KB。消すとクラウド側のデータも消えます。`;
 }
