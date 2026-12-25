@@ -115,7 +115,7 @@ nav button.on{background:#e6f3ea;color:var(--accent);font-weight:700}
 <body>
 <div class="wrap">
   <header>
-    <h1>今月いくら</h1><span class="ver">v3.5</span>
+    <h1>今月いくら</h1><span class="ver">v3.6</span>
     <div class="hbtns">
       <button class="circle" id="addBtn" aria-label="追加">+</button>
       <button class="circle" id="searchBtn" aria-label="検索"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg></button>
@@ -192,7 +192,7 @@ nav button.on{background:#e6f3ea;color:var(--accent);font-weight:700}
       <button class="setbtn" id="wipeBtn" style="color:#f59a9a">データを全部消す</button>
       <p id="storageInfo"></p>
     </div>
-    <div class="setrow"><p>今月いくら v3.5<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
+    <div class="setrow"><p>今月いくら v3.6<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
   </main>
 </div>
 
@@ -301,15 +301,16 @@ const ymOf = d => d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0")
 const clampDay = (y, m, day) => Math.min(day, new Date(y, m+1, 0).getDate());
 const dueDate = (item, base) => new Date(base.getFullYear(), base.getMonth(), clampDay(base.getFullYear(), base.getMonth(), item.day || 1));
 function clampDayOf(y, m, d){ return Math.min(d, new Date(y, m + 1, 0).getDate()); }
+function paydayOf(){ return settings.payday === undefined ? 25 : settings.payday; }
 function cycleStartOf(date){
-  const pd = settings.payday;
+  const pd = paydayOf();
   if (!pd) return new Date(date.getFullYear(), date.getMonth(), 1);
   let start = new Date(date.getFullYear(), date.getMonth(), clampDayOf(date.getFullYear(), date.getMonth(), pd));
   if (date < start) start = new Date(date.getFullYear(), date.getMonth() - 1, clampDayOf(date.getFullYear(), date.getMonth() - 1, pd));
   return start;
 }
 function nextCycleStartOf(date){
-  const cs = cycleStartOf(date), pd = settings.payday;
+  const cs = cycleStartOf(date), pd = paydayOf();
   if (!pd) return new Date(cs.getFullYear(), cs.getMonth() + 1, 1);
   return new Date(cs.getFullYear(), cs.getMonth() + 1, clampDayOf(cs.getFullYear(), cs.getMonth() + 1, pd));
 }
@@ -542,7 +543,7 @@ function renderSummary(){
   const paid = act.filter(paidThisMonth).reduce((s,i) => s + effAmount(i), 0);
   const remain = total - paid;
   const now = new Date();
-  if (settings.payday){
+  if (paydayOf()){
     const np = nextCycleStartOf(now);
     $("sumLabel").textContent = `給料日（${np.getMonth()+1}月${np.getDate()}日）まであといくら`;
   } else {
@@ -895,10 +896,10 @@ $("navSet").addEventListener("click", () => { renderSettings(); show("set"); });
 function renderSettings(){
   if (!session) return;
   if (document.activeElement !== $("paydayInput"))
-    $("paydayInput").value = settings.payday || "";
-  $("paydayInfo").textContent = settings.payday
-    ? `毎月${settings.payday}日が給料日として設定されています。`
-    : "未設定です。月の1日が境目になっています。";
+    $("paydayInput").value = paydayOf() || "";
+  $("paydayInfo").textContent = paydayOf()
+    ? `毎月${paydayOf()}日が給料日として設定されています。`
+    : "月の1日が境目になっています。";
   $("accountInfo").textContent = `ログイン中：${session.label || "Googleアカウント"}（暗号化してクラウド保存中）`;
   const bytes = (localStorage.getItem("ti_cache") || "").length;
   $("storageInfo").textContent = `端末内のキャッシュ約${Math.max(1, Math.round(bytes/1024))}KB。消すとクラウド側のデータも消えます。`;
