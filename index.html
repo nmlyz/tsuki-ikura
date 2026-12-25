@@ -118,7 +118,7 @@ input[type="date"],input[type="month"]{-webkit-appearance:none;appearance:none;m
 <body>
 <div class="wrap">
   <header>
-    <h1>今月いくら</h1><span class="ver">v6.1</span>
+    <h1>今月いくら</h1><span class="ver">v6.2</span>
     <div class="hbtns">
       <button class="circle" id="bellBtn" aria-label="通知" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span id="bellBadge" style="display:none;position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:999px;background:#d64545;color:#fff;font-size:12px;font-weight:700;line-height:20px;text-align:center;padding:0 5px"></span></button>
       <button class="circle" id="addBtn" aria-label="追加">+</button>
@@ -185,16 +185,16 @@ input[type="date"],input[type="month"]{-webkit-appearance:none;appearance:none;m
     <div class="setrow">
       <b>支払いアラート</b>
       <p>支払日が近づいたら通知します。アプリを開いた時と、開いている間1時間ごとに確認します。</p>
-      <div style="display:flex;gap:8px;margin-top:10px">
-        <select id="alertSel" style="flex:1;height:52px;padding:0 14px;box-sizing:border-box;border-radius:14px;border:1px solid #cfdccf;background:#f7faf7;color:var(--text);font-size:16px;outline:none">
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
+        <select id="alertSel" style="flex:1 1 100%;min-width:0;height:52px;padding:0 14px;box-sizing:border-box;border-radius:14px;border:1px solid #cfdccf;background:#f7faf7;color:var(--text);font-size:16px;outline:none">
           <option value="-1">なし</option>
           <option value="0">当日</option>
           <option value="1" selected>1日前から</option>
           <option value="3">3日前から</option>
           <option value="7">7日前から</option>
         </select>
-        <button class="setbtn" id="notifyToggle" style="flex:0 0 auto;width:auto;padding:0 18px;border:1px solid var(--accent);border-radius:14px;background:#e6f3ea;color:var(--accent);font-weight:700;cursor:pointer">状態：通知ON</button>
-        <button class="setbtn" id="alertPerm" style="flex:0 0 auto;width:auto;padding:0 18px;border:1px solid var(--accent);border-radius:14px;background:#e6f3ea;color:var(--accent);font-weight:700;cursor:pointer">通知を許可</button>
+        <button class="setbtn" id="notifyToggle" style="flex:1;min-width:0;padding:0 10px;white-space:nowrap;border:1px solid var(--accent);border-radius:14px;background:#e6f3ea;color:var(--accent);font-weight:700;cursor:pointer">状態：通知ON</button>
+        <button class="setbtn" id="alertPerm" style="flex:1;min-width:0;padding:0 10px;white-space:nowrap;border:1px solid var(--accent);border-radius:14px;background:#e6f3ea;color:var(--accent);font-weight:700;cursor:pointer">通知を許可</button>
       </div>
       <p id="alertInfo"></p>
     </div>
@@ -207,6 +207,18 @@ input[type="date"],input[type="month"]{-webkit-appearance:none;appearance:none;m
         <option value="5" selected>5日前から赤</option>
         <option value="7">1週間前から赤</option>
         <option value="14">2週間前から赤</option>
+      </select>
+    </div>
+    <div class="setrow">
+      <b>表示を早める</b>
+      <p>実際の支払日より早い日付で表示します。表示が給料日より前になっても、その期間の支払いとして数えます（消えません）。</p>
+      <select id="earlySel" style="width:100%;height:52px;margin-top:10px;padding:0 14px;box-sizing:border-box;border-radius:14px;border:1px solid #cfdccf;background:#f7faf7;color:var(--text);font-size:16px;outline:none">
+        <option value="0" selected>早めない</option>
+        <option value="1">1日早く表示</option>
+        <option value="2">2日早く表示</option>
+        <option value="3">3日早く表示</option>
+        <option value="5">5日早く表示</option>
+        <option value="7">7日早く表示</option>
       </select>
     </div>
     <div class="setrow">
@@ -226,7 +238,7 @@ input[type="date"],input[type="month"]{-webkit-appearance:none;appearance:none;m
       <button class="setbtn" id="wipeBtn" style="color:#f59a9a">データを全部消す</button>
       <p id="storageInfo"></p>
     </div>
-    <div class="setrow"><p>今月いくら v6.1<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
+    <div class="setrow"><p>今月いくら v6.2<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
   </main>
 </div>
 
@@ -677,7 +689,7 @@ function renderSummary(){
 }
 function cardHTML(i){
   const paid = paidThisMonth(i) && i.status === "active";
-  const d = nextDue(i);
+  const d = displayDue(i);
   const dateTxt = skippedThisMonth(i) && i.status === "active" ? "今月はスキップ"
     : i.status !== "active" ? (i.status === "paused" ? "停止中" : "アーカイブ")
     : paid ? `${d.getMonth()+1}月${d.getDate()}日${i.type === "repay" ? "返済" : "更新"}`
@@ -687,7 +699,7 @@ function cardHTML(i){
     : i.type === "variable" && predict(i)
     ? `<div class="cbal">予測 ${yen(predict(i).amt)}（過去${predict(i).months}か月の平均）</div>` : "";
   const skipped = skippedThisMonth(i) && i.status === "active";
-  const diffDays = Math.round((nextDue(i) - today0()) / 86400000);
+  const diffDays = Math.round((displayDue(i) - today0()) / 86400000);
   const dateColor = (paid || skipped || i.status !== "active") ? "var(--muted)"
     : diffDays <= redDays() ? "#d64545" : diffDays <= redDays() * 2 ? "#d9a400" : "#2e9e5b";
   const btn = viewOffset !== 0 ? "" : i.status === "active"
@@ -735,7 +747,7 @@ function renderList(){
     : sort === "name" ? (a,b) => a.name.localeCompare(b.name, "ja")
     : (a,b) => effAmount(b) - effAmount(a);
   const isRed = i => viewOffset === 0 && i.status === "active" && !paidThisMonth(i) && !skippedThisMonth(i)
-    && Math.round((nextDue(i) - today0()) / 86400000) <= redDays();
+    && Math.round((displayDue(i) - today0()) / 86400000) <= redDays();
   const sorter = (a,b) => (isRed(b) - isRed(a)) || baseSorter(a,b);
   if (!items.length){
     list.innerHTML = `<div class="empty">毎月かかるものを登録すると、<br>今月あといくらかが分かります。<br><button id="emptyAdd">最初の1件を追加</button></div>`;
@@ -758,7 +770,7 @@ function renderList(){
     if (type === "repay" && typeF !== "repay"){
       const balSum = sec.filter(i => i.status === "active").reduce((s,i) => s + (+i.balance || 0), 0);
       const nearCount = sec.filter(i => i.status === "active" && !paidThisMonth(i) && !skippedThisMonth(i)
-        && Math.round((nextDue(i) - today0()) / 86400000) <= redDays()).length;
+        && Math.round((displayDue(i) - today0()) / 86400000) <= redDays()).length;
       html += `<div class="card" data-folder="repay" style="align-items:center;cursor:pointer">
         <div class="icon" style="background:#e6f3ea;color:var(--accent)"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div>
         <div class="cmain">
@@ -1036,6 +1048,7 @@ function renderSettings(){
     $("paydayInput").value = paydayOf() || "";
   $("alertSel").value = String(alertDays());
   $("redSel").value = String(redDays());
+  $("earlySel").value = String(earlyDays());
   $("notifyToggle").textContent = notifyOn() ? "状態：通知ON" : "状態：通知OFF";
   $("notifyToggle").style.opacity = notifyOn() ? "1" : ".55";
   $("alertInfo").textContent = !("Notification" in window)
@@ -1130,6 +1143,8 @@ $("importFile").addEventListener("change", async e => {
 })();
 
 /* ---------- alerts ---------- */
+function earlyDays(){ return settings.earlyDays || 0; }
+function displayDue(i){ const d = nextDue(i); return new Date(d.getFullYear(), d.getMonth(), d.getDate() - earlyDays()); }
 function redDays(){ return settings.redDays === undefined ? 5 : settings.redDays; }
 function notifyOn(){ return settings.notifyOn !== false; }
 function alertDays(){ return settings.alertDays === undefined ? 1 : settings.alertDays; }
@@ -1213,6 +1228,11 @@ $("notifyToggle").addEventListener("click", () => {
   queueSave(); render();
   toast(settings.notifyOn ? "通知をONにしました" : "通知をOFFにしました");
   if (settings.notifyOn) notifyDue();
+});
+$("earlySel").addEventListener("change", () => {
+  settings.earlyDays = +$("earlySel").value;
+  queueSave(); render();
+  toast(settings.earlyDays ? `支払日を${settings.earlyDays}日早く表示します` : "支払日をそのまま表示します");
 });
 $("alertPerm").addEventListener("click", async () => {
   if (!("Notification" in window)){ toast("このブラウザは通知に対応していません。ホーム画面に追加してから試してください"); return; }
