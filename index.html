@@ -1281,7 +1281,7 @@ async function notifyDue(){
   const key = "ti_alerted_" + list.map(x => x.i.id + x.d.toDateString()).join(",");
   if (localStorage.getItem(key)) return;
   localStorage.setItem(key, "1");
-  const body = list.map(x => `${x.i.name} ${yen(effAmount(x.i))}（${x.d.getMonth()+1}月${x.d.getDate()}日）`).join("\n");
+  const body = list.map(x => `${dispName(x.i)} ${yen(effAmount(x.i))}（${x.d.getMonth()+1}月${x.d.getDate()}日）`).join("\n");
   try {
     const reg = await navigator.serviceWorker.getRegistration();
     if (reg) await reg.showNotification("支払いが近づいています", { body, icon: "icon.png" });
@@ -1299,7 +1299,7 @@ $("bellBtn").addEventListener("click", () => {
     const when = diff === 0 ? "今日" : diff === 1 ? "明日" : `${diff}日後`;
     return `<div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #eef2ec">
       <div style="flex:1;min-width:0">
-        <div style="font-weight:700">${esc(x.i.name)}</div>
+        <div style="font-weight:700">${esc(dispName(x.i))}</div>
         <div style="color:var(--muted);font-size:13px">${x.d.getMonth()+1}月${x.d.getDate()}日（${when}）</div>
       </div>
       <b>${yen(effAmount(x.i))}</b>
