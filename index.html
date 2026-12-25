@@ -115,7 +115,7 @@ nav button.on{background:#e6f3ea;color:var(--accent);font-weight:700}
 <body>
 <div class="wrap">
   <header>
-    <h1>今月いくら</h1><span class="ver">v3.4</span>
+    <h1>今月いくら</h1><span class="ver">v3.5</span>
     <div class="hbtns">
       <button class="circle" id="addBtn" aria-label="追加">+</button>
       <button class="circle" id="searchBtn" aria-label="検索"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg></button>
@@ -192,7 +192,7 @@ nav button.on{background:#e6f3ea;color:var(--accent);font-weight:700}
       <button class="setbtn" id="wipeBtn" style="color:#f59a9a">データを全部消す</button>
       <p id="storageInfo"></p>
     </div>
-    <div class="setrow"><p>今月いくら v3.4<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
+    <div class="setrow"><p>今月いくら v3.5<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
   </main>
 </div>
 
@@ -558,8 +558,16 @@ function renderSummary(){
     : "";
   let best = null;
   for (const i of act){
-    const d = nextDue(i);
+    if (paidThisMonth(i)) continue;
+    let d = nextDue(i);
+    if (d < today0()) d = dueInCycle(i, nextCycleStartOf(new Date()));
     if (!best || d < best.d) best = { i, d };
+  }
+  if (!best){
+    for (const i of act){
+      const d = nextDue(i);
+      if (!best || d < best.d) best = { i, d };
+    }
   }
   if (!best){ $("nextWhen").textContent = "—"; $("nextName").textContent = ""; $("nextAmt").textContent = ""; return; }
   const diff = Math.round((best.d - today0()) / 86400000);
