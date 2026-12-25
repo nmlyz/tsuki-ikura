@@ -60,6 +60,7 @@ header h1{font-size:22px;margin:0;letter-spacing:.08em}
 .camt{font-size:19px;font-weight:800}
 .camtlabel{font-size:12px;color:var(--muted);margin-top:2px}
 .paybtn{margin-top:10px;border:1px solid var(--accent);background:#e6f3ea;color:var(--accent);border-radius:999px;padding:8px 14px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+.paybtn.skip{border-color:#cfdccf;background:#fff;color:var(--muted);font-weight:400}
 .paybtn.done{border-color:#cfdccf;background:transparent;color:var(--muted);font-weight:400}
 .empty{text-align:center;color:var(--muted);padding:56px 20px;line-height:1.9}
 .empty button{margin-top:14px;background:var(--accent);color:#fff;border:none;border-radius:999px;padding:13px 28px;font-size:15px;font-weight:700;cursor:pointer}
@@ -113,7 +114,7 @@ nav button.on{background:#e6f3ea;color:var(--accent);font-weight:700}
 <body>
 <div class="wrap">
   <header>
-    <h1>今月いくら</h1><span class="ver">v2.7</span>
+    <h1>今月いくら</h1><span class="ver">v2.8</span>
     <div class="hbtns">
       <button class="circle" id="addBtn" aria-label="追加">+</button>
       <button class="circle" id="searchBtn" aria-label="検索"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg></button>
@@ -177,7 +178,7 @@ nav button.on{background:#e6f3ea;color:var(--accent);font-weight:700}
       <button class="setbtn" id="wipeBtn" style="color:#f59a9a">データを全部消す</button>
       <p id="storageInfo"></p>
     </div>
-    <div class="setrow"><p>今月いくら v2.7<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
+    <div class="setrow"><p>今月いくら v2.8<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
   </main>
 </div>
 
@@ -283,9 +284,10 @@ const ymOf = d => d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0")
 const clampDay = (y, m, day) => Math.min(day, new Date(y, m+1, 0).getDate());
 const dueDate = (item, base) => new Date(base.getFullYear(), base.getMonth(), clampDay(base.getFullYear(), base.getMonth(), item.day || 1));
 const paidThisMonth = item => (item.paidMonths || []).includes(ymOf(new Date()));
+const skippedThisMonth = item => (item.skippedMonths || []).includes(ymOf(new Date()));
 function nextDue(item){
   const now = new Date();
-  if (!paidThisMonth(item)) return dueDate(item, now);
+  if (!paidThisMonth(item) && !skippedThisMonth(item)) return dueDate(item, now);
   return dueDate(item, new Date(now.getFullYear(), now.getMonth()+1, 1));
 }
 function toast(msg){
@@ -490,7 +492,7 @@ function effAmount(i){
   return p ? p.amt : 0;
 }
 function renderSummary(){
-  const act = activeItems();
+  const act = activeItems().filter(i => !skippedThisMonth(i));
   const total = act.reduce((s,i) => s + effAmount(i), 0);
   const paid = act.filter(paidThisMonth).reduce((s,i) => s + effAmount(i), 0);
   const remain = total - paid;
@@ -518,21 +520,26 @@ function renderSummary(){
 function cardHTML(i){
   const paid = paidThisMonth(i) && i.status === "active";
   const d = nextDue(i);
-  const dateTxt = i.status !== "active" ? (i.status === "paused" ? "停止中" : "アーカイブ")
+  const dateTxt = skippedThisMonth(i) && i.status === "active" ? "今月はスキップ"
+    : i.status !== "active" ? (i.status === "paused" ? "停止中" : "アーカイブ")
     : paid ? `${d.getMonth()+1}月${d.getDate()}日${i.type === "repay" ? "返済" : "更新"}`
     : `${d.getMonth()+1}月${d.getDate()}日${i.type === "repay" ? "返済" : "更新"}`;
   const bal = i.type === "repay" && i.balance != null && i.balance !== ""
     ? `<div class="cbal">残高 ${yen(i.balance)}${i.rate ? `・金利 年${i.rate}%（利息 月約${yen(i.balance * i.rate / 100 / 12)}）` : ""}</div>`
     : i.type === "variable" && predict(i)
     ? `<div class="cbal">予測 ${yen(predict(i).amt)}（過去${predict(i).months}か月の平均）</div>` : "";
+  const skipped = skippedThisMonth(i) && i.status === "active";
   const btn = i.status === "active"
     ? (paid
       ? `<button class="paybtn done" data-undo="${i.id}">✓ 支払済み（戻す）</button>`
-      : !hasActual(i)
-      ? `<button class="paybtn" data-enter="${i.id}">今月の金額を入れる</button>`
-      : `<button class="paybtn" data-pay="${i.id}">支払い完了</button>`)
+      : skipped
+      ? `<button class="paybtn done" data-unskip="${i.id}">スキップ中（戻す）</button>`
+      : `<span style="display:inline-flex;gap:8px"><button class="paybtn skip" data-skip="${i.id}">スキップ</button>${
+          !hasActual(i)
+          ? `<button class="paybtn" data-enter="${i.id}">今月の金額を入れる</button>`
+          : `<button class="paybtn" data-pay="${i.id}">支払い完了</button>`}</span>`)
     : "";
-  return `<div class="card ${paid ? "paid" : ""}" data-edit="${i.id}" >
+  return `<div class="card ${paid || skipped ? "paid" : ""}" data-edit="${i.id}" >
     <div class="icon" style="background:${i.color || "#c9c4d6"}">${iconSvg(i.icon)}</div>
     <div class="cmain">
       <div class="cname">${esc(i.name)}</div>
@@ -576,7 +583,7 @@ function renderList(){
   for (const [type, label] of [["repay","返済"],["monthly","月払い"],["variable","変動費"]]){
     const sec = pool.filter(i => i.type === type).sort(sorter);
     if (!sec.length) continue;
-    const sum = sec.filter(i => i.status === "active").reduce((s,i) => s + effAmount(i), 0);
+    const sum = sec.filter(i => i.status === "active" && !skippedThisMonth(i)).reduce((s,i) => s + effAmount(i), 0);
     html += `<div class="sechead"><span>${label}</span><span>${sec.length}件　<b>${yen(sum)}</b></span></div>`;
     html += sec.map(cardHTML).join("");
   }
@@ -609,15 +616,34 @@ function undoPay(id){
   queueSave(); render();
   toast("未払いに戻しました");
 }
+function skipItem(id){
+  const i = items.find(x => x.id === id); if (!i) return;
+  i.skippedMonths = i.skippedMonths || [];
+  const ym = ymOf(new Date());
+  if (!i.skippedMonths.includes(ym)) i.skippedMonths.push(ym);
+  queueSave(); render();
+  toast(`${i.name} は今月スキップ（合計に入りません）`);
+}
+function unskipItem(id){
+  const i = items.find(x => x.id === id); if (!i) return;
+  const ym = ymOf(new Date());
+  i.skippedMonths = (i.skippedMonths || []).filter(m => m !== ym);
+  queueSave(); render();
+  toast("スキップを戻しました");
+}
 $("list").addEventListener("click", e => {
-  const pay = e.target.closest("[data-pay]"), undo = e.target.closest("[data-undo]"), edit = e.target.closest("[data-edit]"), enter = e.target.closest("[data-enter]");
+  const pay = e.target.closest("[data-pay]"), undo = e.target.closest("[data-undo]"), edit = e.target.closest("[data-edit]"), enter = e.target.closest("[data-enter]"), skip = e.target.closest("[data-skip]"), unskip = e.target.closest("[data-unskip]");
+  if (skip){ e.stopPropagation(); skipItem(skip.dataset.skip); return; }
+  if (unskip){ e.stopPropagation(); unskipItem(unskip.dataset.unskip); return; }
   if (enter){ e.stopPropagation(); openSheet(enter.dataset.enter); setTimeout(() => $("fAmount").focus(), 350); return; }
   if (pay){ e.stopPropagation(); payItem(pay.dataset.pay); return; }
   if (undo){ e.stopPropagation(); undoPay(undo.dataset.undo); return; }
   if (edit) openSheet(edit.dataset.edit);
 });
 $("calList").addEventListener("click", e => {
-  const pay = e.target.closest("[data-pay]"), undo = e.target.closest("[data-undo]"), edit = e.target.closest("[data-edit]"), enter = e.target.closest("[data-enter]");
+  const pay = e.target.closest("[data-pay]"), undo = e.target.closest("[data-undo]"), edit = e.target.closest("[data-edit]"), enter = e.target.closest("[data-enter]"), skip = e.target.closest("[data-skip]"), unskip = e.target.closest("[data-unskip]");
+  if (skip){ skipItem(skip.dataset.skip); return; }
+  if (unskip){ unskipItem(unskip.dataset.unskip); return; }
   if (enter){ openSheet(enter.dataset.enter); setTimeout(() => $("fAmount").focus(), 350); return; }
   if (pay){ payItem(pay.dataset.pay); return; }
   if (undo){ undoPay(undo.dataset.undo); return; }
@@ -749,7 +775,7 @@ function renderCal(){
   const t = today0();
   for (let d = 1; d <= days; d++){
     const due = activeItems().filter(i => clampDay(y, m, i.day || 1) === d);
-    const sum = due.reduce((s,i) => s + effAmount(i), 0);
+    const sum = due.filter(i => !skippedThisMonth(i)).reduce((s,i) => s + effAmount(i), 0);
     const allPaid = due.length && due.every(i => (i.paidMonths || []).includes(ym));
     const isToday = t.getFullYear() === y && t.getMonth() === m && t.getDate() === d;
     html += `<div class="calday ${isToday ? "today" : ""} ${calSel === d ? "sel" : ""}" data-day="${d}">${d}${sum ? `<span class="amt ${allPaid ? "done" : ""}">${allPaid ? "✓" : ""}${yen(sum)}</span>` : ""}</div>`;
@@ -759,7 +785,7 @@ function renderCal(){
   const dueSel = (y === t.getFullYear() && m === t.getMonth() || calSel)
     ? activeItems().filter(i => clampDay(y, m, i.day || 1) === sel) : [];
   $("calList").innerHTML = dueSel.length
-    ? `<div class="sechead"><span>${m+1}月${sel}日の支払い</span><span><b>${yen(dueSel.reduce((s,i) => s + effAmount(i), 0))}</b></span></div>` + dueSel.map(cardHTML).join("")
+    ? `<div class="sechead"><span>${m+1}月${sel}日の支払い</span><span><b>${yen(dueSel.filter(i => !skippedThisMonth(i)).reduce((s,i) => s + effAmount(i), 0))}</b></span></div>` + dueSel.map(cardHTML).join("")
     : "";
 }
 $("calGrid").addEventListener("click", e => {
