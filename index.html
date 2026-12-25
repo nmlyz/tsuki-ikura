@@ -118,7 +118,7 @@ input[type="date"],input[type="month"]{-webkit-appearance:none;appearance:none;m
 <body>
 <div class="wrap">
   <header>
-    <h1>今月いくら</h1><span class="ver">v5.2</span>
+    <h1>今月いくら</h1><span class="ver">v5.3</span>
     <div class="hbtns">
       <button class="circle" id="bellBtn" aria-label="通知" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span id="bellBadge" style="display:none;position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:999px;background:#d64545;color:#fff;font-size:12px;font-weight:700;line-height:20px;text-align:center;padding:0 5px"></span></button>
       <button class="circle" id="addBtn" aria-label="追加">+</button>
@@ -211,7 +211,7 @@ input[type="date"],input[type="month"]{-webkit-appearance:none;appearance:none;m
       <button class="setbtn" id="wipeBtn" style="color:#f59a9a">データを全部消す</button>
       <p id="storageInfo"></p>
     </div>
-    <div class="setrow"><p>今月いくら v5.2<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
+    <div class="setrow"><p>今月いくら v5.3<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
   </main>
 </div>
 
@@ -680,9 +680,12 @@ function renderList(){
     (tab === "all" ? i.status !== "archived" : i.status === tab) &&
     (!typeF || i.type === typeF) &&
     (!q || (i.name + " " + (i.cat || "")).toLowerCase().includes(q)) && inCurrentCycle(i));
-  const sorter = sort === "day" ? (a,b) => nextDue(a) - nextDue(b)
+  const baseSorter = sort === "day" ? (a,b) => nextDue(a) - nextDue(b)
     : sort === "name" ? (a,b) => a.name.localeCompare(b.name, "ja")
     : (a,b) => effAmount(b) - effAmount(a);
+  const isRed = i => i.status === "active" && !paidThisMonth(i) && !skippedThisMonth(i)
+    && Math.round((nextDue(i) - today0()) / 86400000) <= 5;
+  const sorter = (a,b) => (isRed(b) - isRed(a)) || baseSorter(a,b);
   if (!items.length){
     list.innerHTML = `<div class="empty">毎月かかるものを登録すると、<br>今月あといくらかが分かります。<br><button id="emptyAdd">最初の1件を追加</button></div>`;
     const b = $("emptyAdd"); if (b) b.addEventListener("click", () => openSheet(null));
