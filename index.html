@@ -121,7 +121,7 @@ main,.view{overflow-x:hidden;max-width:100vw;box-sizing:border-box}
 <body>
 <div class="wrap">
   <header>
-    <h1>今月いくら</h1><span class="ver">v6.9</span>
+    <h1>今月いくら</h1><span class="ver">v7.0</span>
     <div class="hbtns">
       <button class="circle" id="bellBtn" aria-label="通知" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span id="bellBadge" style="display:none;position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:999px;background:#d64545;color:#fff;font-size:12px;font-weight:700;line-height:20px;text-align:center;padding:0 5px"></span></button>
       <button class="circle" id="addBtn" aria-label="追加">+</button>
@@ -241,7 +241,7 @@ main,.view{overflow-x:hidden;max-width:100vw;box-sizing:border-box}
       <button class="setbtn" id="wipeBtn" style="color:#f59a9a">データを全部消す</button>
       <p id="storageInfo"></p>
     </div>
-    <div class="setrow"><p>今月いくら v6.9<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
+    <div class="setrow"><p>今月いくら v7.0<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
   </main>
 </div>
 
@@ -766,13 +766,11 @@ function renderList(){
       + redItems.map(cardHTML).join("")
     : "";
   html += redHtml;
-  let redInserted = true;
-  for (const [type, label] of [["repay","返済"],["monthly","月払い"],["variable","変動費"],["once","一時的な支払い"]]){
-    if (type !== "repay" && !redInserted){ html += redHtml; redInserted = true; }
-    const sec = pool.filter(i => i.type === type && !skippedThisMonth(i) && (type === "repay" || (!isRed(i) && !paidThisMonth(i)))).sort(sorter);
-    if (!sec.length) continue;
+  const repaySec = pool.filter(i => i.type === "repay" && !skippedThisMonth(i)).sort(sorter);
+  if (repaySec.length){
+    const sec = repaySec;
     const sum = sec.filter(i => i.status === "active" && !skippedThisMonth(i)).reduce((s,i) => s + effAmount(i), 0);
-    if (type === "repay" && typeF !== "repay"){
+    if (typeF !== "repay"){
       const balSum = sec.filter(i => i.status === "active").reduce((s,i) => s + (+i.balance || 0), 0);
       const nearCount = sec.filter(i => i.status === "active" && !paidThisMonth(i) && !skippedThisMonth(i)
         && Math.round((displayDue(i) - today0()) / 86400000) <= redDays()).length;
@@ -789,10 +787,20 @@ function renderList(){
         </div>
       </div>`;
       if (repayOpen) html += sec.map(cardHTML).join("");
-      continue;
+    } else {
+      html += `<div class="sechead"><span>返済</span><span>${sec.length}件　<b>${yen(sum)}</b></span></div>`;
+      html += sec.map(cardHTML).join("");
     }
-    html += `<div class="sechead"><span>${label}</span><span>${sec.length}件　<b>${yen(sum)}</b></span></div>`;
-    html += sec.map(cardHTML).join("");
+  }
+  const unpaid = pool.filter(i => i.type !== "repay" && i.status === "active" && !isRed(i) && !paidThisMonth(i) && !skippedThisMonth(i)).sort(sorter);
+  if (unpaid.length){
+    html += `<div class="sechead"><span>未払い</span><span>${unpaid.length}件　<b>${yen(unpaid.reduce((s,i) => s + effAmount(i), 0))}</b></span></div>`;
+    html += unpaid.map(cardHTML).join("");
+  }
+  const inactive = pool.filter(i => i.type !== "repay" && i.status !== "active").sort(sorter);
+  if (inactive.length){
+    html += `<div class="sechead"><span>停止中・アーカイブ</span><span>${inactive.length}件</span></div>`;
+    html += inactive.map(cardHTML).join("");
   }
   const skipItems = pool.filter(i => i.status === "active" && skippedThisMonth(i)).sort(sorter);
   if (skipItems.length){
