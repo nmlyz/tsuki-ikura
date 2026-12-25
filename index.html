@@ -1424,7 +1424,8 @@ setTimeout(checkUpdate, 1500);
     wrap.style.transform = "translateY(56px)";
     ptr.style.opacity = 1;
     ptr.style.transform = "translate(-50%, 6px)";
-    spin.style.animation = "ptrspin .7s linear infinite";
+    spin.style.transform = ""; spin.style.animation = "ptrspin .35s linear infinite";
+    const t0 = Date.now();
     try {
       if (await checkUpdate()){
         spin.style.animation = "";
@@ -1438,6 +1439,8 @@ setTimeout(checkUpdate, 1500);
       if (session){ await pull(); render(); }
       toast("更新しました");
     } catch(e){ toast("更新できませんでした"); }
+    const wait = 900 - (Date.now() - t0);
+    if (wait > 0) await new Promise(r => setTimeout(r, wait));
     spin.style.animation = "";
     wrap.style.transform = "";
     ptr.style.opacity = 0;
