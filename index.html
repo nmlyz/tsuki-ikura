@@ -122,7 +122,7 @@ main,.view{overflow-x:hidden;max-width:100vw;box-sizing:border-box}
 <body>
 <div class="wrap">
   <header>
-    <h1>今月いくら</h1><span class="ver">v9.6</span>
+    <h1>今月いくら</h1><span class="ver">v9.7</span>
     <div class="hbtns">
       <button class="circle" id="bellBtn" aria-label="通知" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span id="bellBadge" style="display:none;position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:999px;background:#d64545;color:#fff;font-size:12px;font-weight:700;line-height:20px;text-align:center;padding:0 5px"></span></button>
       <button class="circle" id="addBtn" aria-label="追加">+</button>
@@ -247,7 +247,7 @@ main,.view{overflow-x:hidden;max-width:100vw;box-sizing:border-box}
       <button class="setbtn" id="wipeBtn" style="color:#f59a9a">データを全部消す</button>
       <p id="storageInfo"></p>
     </div>
-    <div class="setrow"><p>今月いくら v9.6<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
+    <div class="setrow"><p>今月いくら v9.7<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
   </main>
 </div>
 
@@ -1089,7 +1089,7 @@ function renderCal(){
   const t = today0();
   for (let d = 1; d <= days; d++){
     const date = new Date(y, m, d);
-    const due = activeItems().filter(i => i.type === "once" ? i.date === `${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}` : clampDay(y, m, i.day || 1) === d)
+    const due = activeItems().filter(i => includeRepay || i.type !== "repay").filter(i => i.type === "once" ? i.date === `${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}` : clampDay(y, m, i.day || 1) === d)
       .filter(i => date >= cycleStartOf(new Date()) || paidForDate(i, date));
     const sum = due.filter(i => !skippedForDate(i, date) && !paidForDate(i, date)).reduce((s,i) => s + effAmount(i), 0);
     const allDone = due.length && sum === 0;
@@ -1102,7 +1102,7 @@ function renderCal(){
   const sel = calSel || t.getDate();
   const selDate = new Date(y, m, sel);
   const dueSel = (y === t.getFullYear() && m === t.getMonth() || calSel)
-    ? activeItems().filter(i => i.type === "once" ? i.date === `${y}-${String(m+1).padStart(2,"0")}-${String(sel).padStart(2,"0")}` : clampDay(y, m, i.day || 1) === sel)
+    ? activeItems().filter(i => includeRepay || i.type !== "repay").filter(i => i.type === "once" ? i.date === `${y}-${String(m+1).padStart(2,"0")}-${String(sel).padStart(2,"0")}` : clampDay(y, m, i.day || 1) === sel)
       .filter(i => selDate >= cycleStartOf(new Date()) || paidForDate(i, selDate))
       .sort((a,b) => {
         const rank = i => paidForDate(i, selDate) ? 3 : skippedForDate(i, selDate) ? 2 : i.type === "repay" ? 0 : 1;
