@@ -2,6 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#eef2ec">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -115,7 +116,7 @@ nav button.on{background:#e6f3ea;color:var(--accent);font-weight:700}
 <body>
 <div class="wrap">
   <header>
-    <h1>今月いくら</h1><span class="ver">v4.0</span>
+    <h1>今月いくら</h1><span class="ver">v4.1</span>
     <div class="hbtns">
       <button class="circle" id="bellBtn" aria-label="通知" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span id="bellBadge" style="display:none;position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:999px;background:#d64545;color:#fff;font-size:12px;font-weight:700;line-height:20px;text-align:center;padding:0 5px"></span></button>
       <button class="circle" id="addBtn" aria-label="追加">+</button>
@@ -208,7 +209,7 @@ nav button.on{background:#e6f3ea;color:var(--accent);font-weight:700}
       <button class="setbtn" id="wipeBtn" style="color:#f59a9a">データを全部消す</button>
       <p id="storageInfo"></p>
     </div>
-    <div class="setrow"><p>今月いくら v4.0<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
+    <div class="setrow"><p>今月いくら v4.1<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
   </main>
 </div>
 
@@ -1094,6 +1095,24 @@ $("alertPerm").addEventListener("click", async () => {
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 setInterval(notifyDue, 3600000);
 
+/* ---------- version check ---------- */
+async function checkUpdate(){
+  try {
+    const res = await fetch(location.pathname + "?_=" + Date.now(), { cache: "no-store" });
+    if (!res.ok) return false;
+    const html = await res.text();
+    const m = html.match(/class="ver">v([0-9.]+)</);
+    const cur = (document.querySelector(".ver") || {}).textContent || "";
+    if (m && "v" + m[1] !== cur.trim()){
+      toast("新しい版に更新します");
+      setTimeout(() => location.replace(location.pathname + "?v=" + m[1]), 400);
+      return true;
+    }
+  } catch(e){}
+  return false;
+}
+setTimeout(checkUpdate, 1500);
+
 /* ---------- pull to refresh ---------- */
 (function(){
   const wrap = document.querySelector(".wrap"), ptr = $("ptr"), spin = $("ptrSpin");
@@ -1129,6 +1148,14 @@ setInterval(notifyDue, 3600000);
     ptr.style.transform = "translate(-50%, 6px)";
     spin.style.animation = "ptrspin .7s linear infinite";
     try {
+      if (await checkUpdate()){
+        spin.style.animation = "";
+        wrap.style.transform = "";
+        ptr.style.opacity = 0;
+        ptr.style.transform = "translate(-50%,-60px)";
+        refreshing = false;
+        return;
+      }
       if (session){ await pull(); render(); }
       toast("更新しました");
     } catch(e){ toast("更新できませんでした"); }
