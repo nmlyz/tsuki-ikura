@@ -111,7 +111,7 @@ nav button.on{background:#e6f3ea;color:var(--accent);font-weight:700}
 <body>
 <div class="wrap">
   <header>
-    <h1>今月いくら</h1><span class="ver">v2.1</span>
+    <h1>今月いくら</h1><span class="ver">v2.2</span>
     <div class="hbtns">
       <button class="circle" id="addBtn" aria-label="追加">+</button>
       <button class="circle" id="searchBtn" aria-label="検索"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg></button>
@@ -144,7 +144,7 @@ nav button.on{background:#e6f3ea;color:var(--accent);font-weight:700}
       <button class="tab" data-tab="archived">アーカイブ</button>
     </div>
     <div class="filters" id="filters">
-      <select id="typeFilter"><option value="">種別</option><option value="repay">返済</option><option value="monthly">月払い</option></select>
+      <select id="typeFilter"><option value="">種別</option><option value="repay">返済</option><option value="monthly">月払い</option><option value="variable">変動費</option></select>
       <select id="sortSel"><option value="amount">金額順</option><option value="day">支払日順</option><option value="name">名前順</option></select>
     </div>
     <div id="list"></div>
@@ -175,7 +175,7 @@ nav button.on{background:#e6f3ea;color:var(--accent);font-weight:700}
       <button class="setbtn" id="wipeBtn" style="color:#f59a9a">データを全部消す</button>
       <p id="storageInfo"></p>
     </div>
-    <div class="setrow"><p>今月いくら v2.1<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
+    <div class="setrow"><p>今月いくら v2.2<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
   </main>
 </div>
 
@@ -213,6 +213,7 @@ nav button.on{background:#e6f3ea;color:var(--accent);font-weight:700}
   <h2 id="sheetTitle">追加</h2>
   <div class="seg" id="typeSeg">
     <button data-type="monthly">月払い</button>
+    <button data-type="variable">変動費</button>
     <button data-type="repay">返済</button>
   </div>
   <div class="field"><label>名前</label><input id="fName" type="text" placeholder="例：家賃"></div>
@@ -223,6 +224,17 @@ nav button.on{background:#e6f3ea;color:var(--accent);font-weight:700}
   <div class="row2" id="repayFields">
     <div class="field"><label>残高（円）</label><input id="fBalance" type="number" inputmode="numeric" min="0" placeholder="0"></div>
     <div class="field"><label>金利（年％・任意）</label><input id="fRate" type="number" inputmode="decimal" min="0" step="0.01" placeholder=""></div>
+  </div>
+  <div id="varFields" style="display:none">
+    <p id="varPred" style="color:var(--muted);font-size:13px;margin:0 0 10px"></p>
+    <div class="field"><label>過去の記録（予測のもと）</label>
+      <div id="varRecList"></div>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <input id="varRecMonth" type="month" style="flex:1.2;padding:12px;border-radius:14px;border:1px solid #cfdccf;background:#f7faf7;color:var(--text);font-size:15px">
+        <input id="varRecAmt" type="number" inputmode="numeric" min="0" placeholder="金額" style="flex:1;padding:12px;border-radius:14px;border:1px solid #cfdccf;background:#f7faf7;color:var(--text);font-size:15px">
+        <button type="button" id="varRecAdd" style="flex:0 0 auto;padding:0 16px;border-radius:14px;border:1px solid var(--accent);background:#e6f3ea;color:var(--accent);font-weight:700;cursor:pointer">追加</button>
+      </div>
+    </div>
   </div>
   <div class="row2">
     <div class="field"><label>カテゴリ</label><input id="fCat" type="text" placeholder="例：生活費" list="catList"><datalist id="catList"></datalist></div>
@@ -459,16 +471,32 @@ $("loginPass2").addEventListener("keydown", e => { if (e.key === "Enter") doLogi
 "use strict";
 /* ---------- render ---------- */
 function activeItems(){ return items.filter(i => i.status === "active"); }
+function curYm(){ return ymOf(new Date()); }
+function predict(i){
+  const rec = i.records || {};
+  const past = Object.keys(rec).filter(m => m < curYm()).sort().slice(-6);
+  if (!past.length) return null;
+  return { amt: Math.round(past.reduce((s,m) => s + (+rec[m] || 0), 0) / past.length), months: past.length };
+}
+function hasActual(i){ return i.type !== "variable" || (i.records && i.records[curYm()] != null); }
+function effAmount(i){
+  if (i.type !== "variable") return +i.amount || 0;
+  const rec = i.records || {};
+  if (rec[curYm()] != null) return +rec[curYm()] || 0;
+  const p = predict(i);
+  return p ? p.amt : 0;
+}
 function renderSummary(){
   const act = activeItems();
-  const total = act.reduce((s,i) => s + (+i.amount || 0), 0);
-  const paid = act.filter(paidThisMonth).reduce((s,i) => s + (+i.amount || 0), 0);
+  const total = act.reduce((s,i) => s + effAmount(i), 0);
+  const paid = act.filter(paidThisMonth).reduce((s,i) => s + effAmount(i), 0);
   const remain = total - paid;
   const now = new Date();
   $("sumLabel").textContent = `今月（${now.getMonth()+1}月）あといくら`;
   $("sumRemain").textContent = yen(remain);
+  const hasPred = act.some(i => i.type === "variable" && !hasActual(i) && predict(i));
   $("sumSub").innerHTML = act.length
-    ? `合計 <b>${yen(total)}</b>・${act.length}件<br>支払済み <b>${yen(paid)}</b>`
+    ? `合計 <b>${yen(total)}</b>・${act.length}件${hasPred ? "（予測込み）" : ""}<br>支払済み <b>${yen(paid)}</b>`
     : "まだ何も登録されていません";
   $("sumBar").innerHTML = total > 0
     ? `<div style="width:${paid/total*100}%;background:#7fd6a4"></div><div style="width:${remain/total*100}%;background:rgba(255,255,255,.45)"></div>`
@@ -482,7 +510,7 @@ function renderSummary(){
   const diff = Math.round((best.d - today0()) / 86400000);
   $("nextWhen").textContent = diff < 0 ? `${-diff}日過ぎ` : diff === 0 ? "今日" : diff === 1 ? "明日" : `${best.d.getMonth()+1}月${best.d.getDate()}日`;
   $("nextName").textContent = best.i.name;
-  $("nextAmt").textContent = yen(best.i.amount);
+  $("nextAmt").textContent = yen(effAmount(best.i)) + (best.i.type === "variable" && !hasActual(best.i) ? "（予測）" : "");
 }
 function cardHTML(i){
   const paid = paidThisMonth(i) && i.status === "active";
@@ -491,22 +519,26 @@ function cardHTML(i){
     : paid ? `${d.getMonth()+1}月${d.getDate()}日${i.type === "repay" ? "返済" : "更新"}`
     : `${d.getMonth()+1}月${d.getDate()}日${i.type === "repay" ? "返済" : "更新"}`;
   const bal = i.type === "repay" && i.balance != null && i.balance !== ""
-    ? `<div class="cbal">残高 ${yen(i.balance)}${i.rate ? `・金利 年${i.rate}%（利息 月約${yen(i.balance * i.rate / 100 / 12)}）` : ""}</div>` : "";
+    ? `<div class="cbal">残高 ${yen(i.balance)}${i.rate ? `・金利 年${i.rate}%（利息 月約${yen(i.balance * i.rate / 100 / 12)}）` : ""}</div>`
+    : i.type === "variable" && predict(i)
+    ? `<div class="cbal">予測 ${yen(predict(i).amt)}（過去${predict(i).months}か月の平均）</div>` : "";
   const btn = i.status === "active"
     ? (paid
       ? `<button class="paybtn done" data-undo="${i.id}">✓ 支払済み（戻す）</button>`
+      : !hasActual(i)
+      ? `<button class="paybtn" data-enter="${i.id}">今月の金額を入れる</button>`
       : `<button class="paybtn" data-pay="${i.id}">支払い完了</button>`)
     : "";
   return `<div class="card ${paid ? "paid" : ""}" data-edit="${i.id}" >
     <div class="icon" style="background:${i.color || "#c9c4d6"}">${iconSvg(i.icon)}</div>
     <div class="cmain">
       <div class="cname">${esc(i.name)}</div>
-      <div class="cmeta"><span class="chip"><i style="background:${i.color || "#c9c4d6"}"></i>${esc(i.cat || (i.type === "repay" ? "リボ払い" : "固定費"))}</span><span>${dateTxt}</span></div>
+      <div class="cmeta"><span class="chip"><i style="background:${i.color || "#c9c4d6"}"></i>${esc(i.cat || (i.type === "repay" ? "リボ払い" : i.type === "variable" ? "変動費" : "固定費"))}</span><span>${dateTxt}</span></div>
       ${bal}
     </div>
     <div class="cright">
-      <div class="camt">${yen(i.amount)}</div>
-      <div class="camtlabel">${i.type === "repay" ? "次回返済" : "月額"}</div>
+      <div class="camt">${i.type === "variable" && !hasActual(i) && !predict(i) ? "未入力" : yen(effAmount(i))}</div>
+      <div class="camtlabel">${i.type === "repay" ? "次回返済" : i.type === "variable" ? (hasActual(i) ? "変動費・今月" : "予測") : "月額"}</div>
       ${btn}
     </div>
   </div>`;
@@ -530,7 +562,7 @@ function renderList(){
     (!q || (i.name + " " + (i.cat || "")).toLowerCase().includes(q)));
   const sorter = sort === "day" ? (a,b) => (a.day||0) - (b.day||0)
     : sort === "name" ? (a,b) => a.name.localeCompare(b.name, "ja")
-    : (a,b) => (b.amount||0) - (a.amount||0);
+    : (a,b) => effAmount(b) - effAmount(a);
   if (!items.length){
     list.innerHTML = `<div class="empty">毎月かかるものを登録すると、<br>今月あといくらかが分かります。<br><button id="emptyAdd">最初の1件を追加</button></div>`;
     const b = $("emptyAdd"); if (b) b.addEventListener("click", () => openSheet(null));
@@ -538,10 +570,10 @@ function renderList(){
   }
   if (!pool.length){ list.innerHTML = `<div class="empty">ここには何もありません</div>`; return; }
   let html = "";
-  for (const [type, label] of [["repay","返済"],["monthly","月払い"]]){
+  for (const [type, label] of [["repay","返済"],["monthly","月払い"],["variable","変動費"]]){
     const sec = pool.filter(i => i.type === type).sort(sorter);
     if (!sec.length) continue;
-    const sum = sec.filter(i => i.status === "active").reduce((s,i) => s + (+i.amount||0), 0);
+    const sum = sec.filter(i => i.status === "active").reduce((s,i) => s + effAmount(i), 0);
     html += `<div class="sechead"><span>${label}</span><span>${sec.length}件　<b>${yen(sum)}</b></span></div>`;
     html += sec.map(cardHTML).join("");
   }
@@ -559,7 +591,7 @@ function payItem(id){
   if (i.type === "repay" && i.balance != null && i.balance !== "")
     i.balance = Math.max(0, (+i.balance || 0) - (+i.amount || 0));
   const d = new Date();
-  history.push({ id: Date.now() + "-" + id, itemId: id, name: i.name, amount: +i.amount || 0,
+  history.push({ id: Date.now() + "-" + id, itemId: id, name: i.name, amount: effAmount(i),
     date: `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`, ym });
   queueSave(); render();
   toast(`${i.name} 支払い完了`);
@@ -575,13 +607,15 @@ function undoPay(id){
   toast("未払いに戻しました");
 }
 $("list").addEventListener("click", e => {
-  const pay = e.target.closest("[data-pay]"), undo = e.target.closest("[data-undo]"), edit = e.target.closest("[data-edit]");
+  const pay = e.target.closest("[data-pay]"), undo = e.target.closest("[data-undo]"), edit = e.target.closest("[data-edit]"), enter = e.target.closest("[data-enter]");
+  if (enter){ e.stopPropagation(); openSheet(enter.dataset.enter); setTimeout(() => $("fAmount").focus(), 350); return; }
   if (pay){ e.stopPropagation(); payItem(pay.dataset.pay); return; }
   if (undo){ e.stopPropagation(); undoPay(undo.dataset.undo); return; }
   if (edit) openSheet(edit.dataset.edit);
 });
 $("calList").addEventListener("click", e => {
-  const pay = e.target.closest("[data-pay]"), undo = e.target.closest("[data-undo]"), edit = e.target.closest("[data-edit]");
+  const pay = e.target.closest("[data-pay]"), undo = e.target.closest("[data-undo]"), edit = e.target.closest("[data-edit]"), enter = e.target.closest("[data-enter]");
+  if (enter){ openSheet(enter.dataset.enter); setTimeout(() => $("fAmount").focus(), 350); return; }
   if (pay){ payItem(pay.dataset.pay); return; }
   if (undo){ undoPay(undo.dataset.undo); return; }
   if (edit) openSheet(edit.dataset.edit);
@@ -604,7 +638,7 @@ $("typeFilter").addEventListener("change", renderList);
 $("sortSel").addEventListener("change", renderList);
 
 /* ---------- sheet (add/edit) ---------- */
-let editingId = null, formType = "monthly", formIcon = "home", formColor = COLORS[0];
+let editingId = null, formType = "monthly", formIcon = "home", formColor = COLORS[0], formRecords = {};
 function buildPickers(){
   $("iconPick").innerHTML = Object.keys(ICONS).map(k =>
     `<button type="button" class="pick ${k === formIcon ? "on" : ""}" data-icon="${k}">${iconSvg(k)}</button>`).join("");
@@ -612,13 +646,39 @@ function buildPickers(){
     `<button type="button" class="swatch ${c === formColor ? "on" : ""}" data-color="${c}" style="background:${c}"></button>`).join("");
   document.querySelectorAll("#typeSeg button").forEach(b => b.classList.toggle("on", b.dataset.type === formType));
   $("repayFields").style.display = formType === "repay" ? "" : "none";
-  $("amtLabel").textContent = formType === "repay" ? "毎月の返済額（円）" : "毎月の金額（円）";
+  $("varFields").style.display = formType === "variable" ? "" : "none";
+  $("amtLabel").textContent = formType === "repay" ? "毎月の返済額（円）"
+    : formType === "variable" ? `今月（${new Date().getMonth()+1}月）の金額（円・空欄でも可）` : "毎月の金額（円）";
+  if (formType === "variable") renderVarRecords();
   const cats = [...new Set(items.map(i => i.cat).filter(Boolean))];
   $("catList").innerHTML = cats.map(c => `<option value="${esc(c)}">`).join("");
 }
 $("iconPick").addEventListener("click", e => { const b = e.target.closest("[data-icon]"); if (b){ formIcon = b.dataset.icon; buildPickers(); } });
 $("colorPick").addEventListener("click", e => { const b = e.target.closest("[data-color]"); if (b){ formColor = b.dataset.color; buildPickers(); } });
 $("typeSeg").addEventListener("click", e => { const b = e.target.closest("[data-type]"); if (b){ formType = b.dataset.type; buildPickers(); } });
+function renderVarRecords(){
+  const past = Object.keys(formRecords).filter(m => m < curYm()).sort().reverse();
+  $("varRecList").innerHTML = past.length ? past.map(m =>
+    `<div style="display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid #e2eae2">
+       <span style="flex:1">${m.replace("-", "年")}月</span><b>${yen(formRecords[m])}</b>
+       <button type="button" data-delrec="${m}" style="border:none;background:none;color:#c0392b;font-size:13px;cursor:pointer">消す</button>
+     </div>`).join("")
+    : `<p style="color:var(--muted);font-size:13px;margin:4px 0">まだ記録がありません。過去の月の金額を入れると予測が出ます。</p>`;
+  const p = predict({records: formRecords});
+  $("varPred").textContent = p
+    ? `今月の予測 ${yen(p.amt)}（過去${p.months}か月の平均）`
+    : "記録がたまると、今月の予測がここに出ます。";
+}
+$("varRecList").addEventListener("click", e => {
+  const b = e.target.closest("[data-delrec]"); if (!b) return;
+  delete formRecords[b.dataset.delrec]; renderVarRecords();
+});
+$("varRecAdd").addEventListener("click", () => {
+  const m = $("varRecMonth").value, a = +$("varRecAmt").value;
+  if (!m || !(a >= 0) || $("varRecAmt").value === ""){ toast("月と金額を入れてください"); return; }
+  if (m >= curYm()){ toast("過去の月を選んでください。今月分は上の金額欄へ"); return; }
+  formRecords[m] = a; $("varRecAmt").value = ""; renderVarRecords();
+});
 function openSheet(id){
   editingId = id;
   const i = id ? items.find(x => x.id === id) : null;
@@ -626,8 +686,9 @@ function openSheet(id){
   formType = i ? i.type : "monthly";
   formIcon = i ? (i.icon || "home") : "home";
   formColor = i ? (i.color || COLORS[0]) : COLORS[0];
+  formRecords = i && i.records ? { ...i.records } : {};
   $("fName").value = i ? i.name : "";
-  $("fAmount").value = i ? i.amount : "";
+  $("fAmount").value = i ? (i.type === "variable" ? (formRecords[curYm()] ?? "") : i.amount) : "";
   $("fDay").value = i ? i.day : "";
   $("fBalance").value = i && i.balance != null ? i.balance : "";
   $("fRate").value = i && i.rate != null ? i.rate : "";
@@ -646,12 +707,17 @@ $("saveBtn").addEventListener("click", () => {
   const amount = +$("fAmount").value || 0;
   const day = Math.min(31, Math.max(1, +$("fDay").value || 1));
   if (!name){ toast("名前を入れてください"); return; }
-  if (!amount){ toast("金額を入れてください"); return; }
+  if (formType !== "variable" && !amount){ toast("金額を入れてください"); return; }
+  if (formType === "variable"){
+    if ($("fAmount").value === "") delete formRecords[curYm()];
+    else formRecords[curYm()] = amount;
+  }
   const data = { type: formType, name, amount, day,
     balance: formType === "repay" && $("fBalance").value !== "" ? +$("fBalance").value : null,
     rate: formType === "repay" && $("fRate").value !== "" ? +$("fRate").value : null,
     cat: $("fCat").value.trim(), status: $("fStatus").value,
-    icon: formIcon, color: formColor, memo: $("fMemo").value.trim() };
+    icon: formIcon, color: formColor, memo: $("fMemo").value.trim(),
+    records: formType === "variable" ? formRecords : (editingId ? (items.find(x => x.id === editingId).records || {}) : {}) };
   if (editingId){
     Object.assign(items.find(x => x.id === editingId), data);
   } else {
@@ -678,7 +744,7 @@ function renderCal(){
   const t = today0();
   for (let d = 1; d <= days; d++){
     const due = activeItems().filter(i => clampDay(y, m, i.day || 1) === d);
-    const sum = due.reduce((s,i) => s + (+i.amount||0), 0);
+    const sum = due.reduce((s,i) => s + effAmount(i), 0);
     const allPaid = due.length && due.every(i => (i.paidMonths || []).includes(ym));
     const isToday = t.getFullYear() === y && t.getMonth() === m && t.getDate() === d;
     html += `<div class="calday ${isToday ? "today" : ""} ${calSel === d ? "sel" : ""}" data-day="${d}">${d}${sum ? `<span class="amt ${allPaid ? "done" : ""}">${allPaid ? "✓" : ""}${yen(sum)}</span>` : ""}</div>`;
@@ -688,7 +754,7 @@ function renderCal(){
   const dueSel = (y === t.getFullYear() && m === t.getMonth() || calSel)
     ? activeItems().filter(i => clampDay(y, m, i.day || 1) === sel) : [];
   $("calList").innerHTML = dueSel.length
-    ? `<div class="sechead"><span>${m+1}月${sel}日の支払い</span><span><b>${yen(dueSel.reduce((s,i) => s + (+i.amount||0), 0))}</b></span></div>` + dueSel.map(cardHTML).join("")
+    ? `<div class="sechead"><span>${m+1}月${sel}日の支払い</span><span><b>${yen(dueSel.reduce((s,i) => s + effAmount(i), 0))}</b></span></div>` + dueSel.map(cardHTML).join("")
     : "";
 }
 $("calGrid").addEventListener("click", e => {
