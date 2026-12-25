@@ -121,7 +121,7 @@ main,.view{overflow-x:hidden;max-width:100vw;box-sizing:border-box}
 <body>
 <div class="wrap">
   <header>
-    <h1>今月いくら</h1><span class="ver">v7.8</span>
+    <h1>今月いくら</h1><span class="ver">v7.9</span>
     <div class="hbtns">
       <button class="circle" id="bellBtn" aria-label="通知" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span id="bellBadge" style="display:none;position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:999px;background:#d64545;color:#fff;font-size:12px;font-weight:700;line-height:20px;text-align:center;padding:0 5px"></span></button>
       <button class="circle" id="addBtn" aria-label="追加">+</button>
@@ -246,7 +246,7 @@ main,.view{overflow-x:hidden;max-width:100vw;box-sizing:border-box}
       <button class="setbtn" id="wipeBtn" style="color:#f59a9a">データを全部消す</button>
       <p id="storageInfo"></p>
     </div>
-    <div class="setrow"><p>今月いくら v7.8<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
+    <div class="setrow"><p>今月いくら v7.9<br>データは暗号化されてクラウドに保存されます。別の端末でも同じGoogleアカウントとパスワードでログインすれば同じ中身が出ます。ホーム画面に追加するとアプリみたいに開けます。</p></div>
   </main>
 </div>
 
@@ -1037,6 +1037,28 @@ $("delBtn").addEventListener("click", () => {
 });
 
 /* ---------- calendar ---------- */
+function jpHolidayName(y, m, d){
+  const fixed = {"1-1":"元日","2-11":"建国記念の日","2-23":"天皇誕生日","4-29":"昭和の日","5-3":"憲法記念日","5-4":"みどりの日","5-5":"こどもの日","8-11":"山の日","11-3":"文化の日","11-23":"勤労感謝の日"};
+  const events = {"1-7":"七草","2-3":"節分","2-14":"バレンタイン","3-3":"ひな祭り","3-14":"ホワイトデー","7-7":"七夕","10-31":"ハロウィン","12-24":"クリスマスイブ","12-25":"クリスマス","12-31":"大晦日"};
+  const nthSun = (mm, n) => { const f = new Date(y, mm, 1); return 1 + ((7 - f.getDay()) % 7) + (n - 1) * 7; };
+  if (m === 4 && d === nthSun(4,2)) return "母の日";
+  if (m === 5 && d === nthSun(5,3)) return "父の日";
+  const summer = Math.floor(21.37 + 0.242194 * (y - 1980) - Math.floor((y - 1980) / 4));
+  const winter = Math.floor(21.94 + 0.242194 * (y - 1980) - Math.floor((y - 1980) / 4));
+  if (m === 5 && d === summer) return "夏至";
+  if (m === 11 && d === winter) return "冬至";
+  const nthMon = (mm, n) => { const f = new Date(y, mm, 1); return 1 + ((8 - f.getDay()) % 7) + (n - 1) * 7; };
+  if (m === 0 && d === nthMon(0,2)) return "成人の日";
+  if (m === 6 && d === nthMon(6,3)) return "海の日";
+  if (m === 8 && d === nthMon(8,3)) return "敬老の日";
+  if (m === 9 && d === nthMon(9,2)) return "スポーツの日";
+  const spring = Math.floor(20.8431 + 0.242194 * (y - 1980) - Math.floor((y - 1980) / 4));
+  const autumn = Math.floor(23.2488 + 0.242194 * (y - 1980) - Math.floor((y - 1980) / 4));
+  if (m === 2 && d === spring) return "春分の日";
+  if (m === 8 && d === autumn) return "秋分の日";
+  if (jpHoliday(y, m, d)) return "振替休日";
+  return fixed[`${m+1}-${d}`] || events[`${m+1}-${d}`] || null;
+}
 function jpHoliday(y, m, d){
   const fixed = {"1-1":1,"2-11":1,"2-23":1,"4-29":1,"5-3":1,"5-4":1,"5-5":1,"8-11":1,"11-3":1,"11-23":1};
   const nthMon = (mm, n) => { const f = new Date(y, mm, 1); return 1 + ((8 - f.getDay()) % 7) + (n - 1) * 7; };
@@ -1071,7 +1093,7 @@ function renderCal(){
     const isToday = t.getFullYear() === y && t.getMonth() === m && t.getDate() === d;
     const dow = date.getDay();
     const dayColor = (dow === 0 || jpHoliday(y, m, d)) ? "color:#d64545;font-weight:700" : dow === 6 ? "color:#3b7dd8;font-weight:700" : "";
-    html += `<div class="calday ${isToday ? "today" : ""} ${calSel === d ? "sel" : ""}" data-day="${d}"><span style="${dayColor}">${d}</span>${sum ? `<span class="amt">${sum.toLocaleString()}</span>` : allDone ? `<span class="amt done">✓</span>` : ""}</div>`;
+    html += `<div class="calday ${isToday ? "today" : ""} ${calSel === d ? "sel" : ""}" data-day="${d}"><span style="${dayColor}">${d}</span>${sum ? `<span class="amt">${sum.toLocaleString()}</span>` : allDone ? `<span class="amt done">✓</span>` : ""}${jpHolidayName(y, m, d) ? `<span style="display:block;font-size:8px;line-height:1.25;color:${jpHoliday(y,m,d) ? "#d64545" : "var(--muted)"};white-space:nowrap;overflow:hidden">${jpHolidayName(y, m, d)}</span>` : ""}</div>`;
   }
   $("calGrid").innerHTML = html;
   const sel = calSel || t.getDate();
